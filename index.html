@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TalentLens | Hệ chuyên gia tuyển dụng</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="enhancements.css" />
+  <link rel="stylesheet" href="mismatch.css" />
+  <link rel="stylesheet" href="ocr-review.css" />
+  <link rel="stylesheet" href="font-fix.css" />
+  <link rel="stylesheet" href="hr-workspace.css" />
+</head>
+<body>
+  <aside class="dash-nav">
+    <a class="dash-brand" href="#tong-quan"><span class="brand-mark" aria-hidden="true">T</span>TalentLens</a>
+    <nav aria-label="Điều hướng tuyển dụng">
+      <a href="#tong-quan"><span aria-hidden="true">▦</span>Tổng quan</a>
+      <a href="#ho-so"><span aria-hidden="true">▤</span>Đánh giá hồ sơ</a>
+      <a href="#cau-hoi"><span aria-hidden="true">≡</span>Ngân hàng câu hỏi</a>
+      <a href="#lich-su"><span aria-hidden="true">◷</span>Lịch sử tuyển dụng</a>
+      <a href="#yeu-cau"><span aria-hidden="true">☷</span>Yêu cầu nhân sự</a>
+    </nav>
+  </aside>
+  <main class="dash-main">
+    <header class="dash-top"><span>Tuyển dụng <i aria-hidden="true">/</i> <strong id="pageName">Tổng quan</strong></span><span class="hr-mark">HR</span></header>
+    <section data-page="tong-quan">
+      <div class="dash-banner"><div><h1>Tổng quan tuyển dụng</h1><p>Chuẩn bị phỏng vấn và theo dõi kết quả đánh giá hồ sơ.</p><a class="dash-action" href="#ho-so">Đánh giá hồ sơ →</a></div><div class="lens-art" aria-hidden="true"><b></b><i></i></div></div>
+      <div class="summary-grid">
+        <a href="#cau-hoi"><span>Ngân hàng câu hỏi</span><strong id="questionTotal"></strong><small id="bankCaption"></small></a>
+        <a href="#lich-su"><span>Lịch sử tuyển dụng</span><strong id="historyTotal"></strong><small>Lượt đánh giá đã ghi nhận</small></a>
+        <a href="#yeu-cau"><span>Yêu cầu nhân sự</span><strong id="roleTotal"></strong><small>Nhóm vị trí có thể cấu hình</small></a>
+      </div>
+      <section class="dashboard-panel"><div class="section-line"><h2>Đánh giá gần đây</h2><a href="#lich-su">Xem lịch sử →</a></div><div id="recentRecords"></div></section>
+    </section>
+    <section data-page="ho-so" hidden>
+      <div class="section-line page-heading"><h1>Đánh giá hồ sơ</h1><a href="#yeu-cau">Chỉnh yêu cầu nhân sự →</a></div>
+      <p id="assessmentJob" class="active-job"></p>
+    <section class="layout">
+      <form id="assessmentForm" class="panel input-panel">
+        <div class="panel-heading"><div><p class="eyebrow">Không gian HR</p><h2>Tiếp nhận hồ sơ</h2></div><button type="button" id="sampleBtn" class="link-button">Nạp ví dụ</button></div>
+        <div class="input-mode" role="group" aria-label="Cách nhập hồ sơ">
+          <button type="button" id="fileMode" aria-pressed="true">Tải CV ảnh / PDF</button>
+          <button type="button" id="manualMode" aria-pressed="false">HR nhập thông tin</button>
+        </div>
+        <section id="fileEntry" aria-label="Nhập từ tệp CV">
+        <label class="upload-box">Đính kèm CV <span>Ảnh JPG/PNG hoặc PDF (tối đa 5 MB)</span>
+          <input id="cvFile" type="file" accept="image/*,.pdf,application/pdf">
+          <span id="fileLabel" class="file-label">＋ Chọn ảnh hoặc PDF để hệ thống tự quét</span>
+        </label>
+        <div id="scanStatus" class="ocr-note"><b>Quét CV tự động:</b> tải một ảnh CV rõ nét; ứng dụng OCR ngay trên thiết bị rồi đối chiếu với vị trí HR chọn. Tệp không được gửi đến máy chủ.</div>
+        <section id="ocrReview" class="ocr-review hidden" aria-live="polite">
+          <div class="ocr-review-head"><div><p class="eyebrow">Kiểm tra OCR</p><h3>Bản chép CV trước khi suy luận</h3></div><span id="ocrQuality" class="quality-badge">—</span></div>
+          <p id="ocrMeta" class="ocr-meta">Hệ thống sẽ hiển thị chính xác văn bản OCR đọc được tại đây.</p>
+          <textarea id="ocrText" rows="7" spellcheck="false" aria-label="Nội dung CV trích xuất"></textarea>
+          <div class="ocr-actions"><button id="applyOcr" type="button" class="outline-button">Dùng bản chép này để phân tích</button><span>Hãy sửa lỗi OCR trước khi tiếp tục nếu cần.</span></div>
+        </section>
+        </section>
+        <section id="manualEntry" class="manual-entry hidden" aria-label="Hồ sơ nhập tay">
+          <details class="example-lab" open>
+            <summary>Ví dụ để kiểm chứng luật</summary>
+            <p class="field-help">Hồ sơ giả lập theo nghề HR đang chọn. Nạp mẫu sẽ thay yêu cầu tuyển và các ô nhập tay hiện tại; bạn có thể chỉnh lại để thử.</p>
+            <label>Tình huống kiểm tra<select id="exampleScenario" aria-label="Tình huống mẫu"></select></label>
+            <button type="button" id="loadManualExample" class="outline-button">Nạp yêu cầu & hồ sơ mẫu</button>
+            <p id="exampleDescription" class="field-help"></p>
+            <section id="exampleCheck" class="hidden" aria-live="polite">
+              <p id="exampleStatus" class="field-help"></p>
+              <div class="table-scroll"><table class="criteria-table"><thead><tr><th>Kiểm tra</th><th>Kỳ vọng gốc</th><th>Kết quả hiện tại</th></tr></thead><tbody id="exampleChecksBody"></tbody></table></div>
+              <p id="exampleScore" class="field-help"></p>
+            </section>
+          </details>
+          <p class="field-help">Nhập các ý chính từ hồ sơ hoặc trao đổi với ứng viên. Ô chưa rõ có thể để trống; đừng điền thay bằng yêu cầu tuyển.</p>
+          <div class="two-col">
+            <label>Họ tên<input id="manualName" maxlength="100" placeholder="Nguyễn Văn A"></label>
+            <label>Kinh nghiệm (năm)<input id="manualExperience" type="number" min="0" max="40" step="0.5" placeholder="Chưa rõ"></label>
+          </div>
+          <label>Chức danh / công việc gần nhất<input id="manualRole" maxlength="150" placeholder="VD: Tiếp viên hàng không"></label>
+          <label>Kỹ năng chính<textarea id="manualSkills" rows="3" maxlength="3000" placeholder="Các kỹ năng ứng viên thực sự có"></textarea></label>
+          <label>Chứng chỉ<input id="manualCertificates" maxlength="1000" placeholder="Tên chứng chỉ nếu có"></label>
+          <label>Thành tựu / kết quả công việc<textarea id="manualAchievements" rows="2" maxlength="3000" placeholder="VD: Giảm 20% thời gian xử lý yêu cầu"></textarea></label>
+          <label>Email / số điện thoại<input id="manualContact" maxlength="150" placeholder="Thông tin liên hệ nếu có"></label>
+          <button type="button" id="applyManual" class="outline-button">Đối chiếu hồ sơ & mở câu hỏi</button>
+          <p id="manualStatus" class="field-help" role="status"></p>
+        </section>
+
+        <div id="manualReview" class="fit-alert hidden"><strong>Hồ sơ cần HR rà soát</strong><p id="fitReviewReason"></p><label><input id="allowReview" type="checkbox"> HR đã kiểm tra và muốn tiếp tục phỏng vấn vị trí này</label></div>
+        <div id="questionSection" class="question-title"><div><p class="eyebrow">Phỏng vấn rút gọn</p><h3>Bộ 3 câu hỏi phỏng vấn</h3><span id="questionContext">Tải CV, kiểm tra nội dung và mở bộ câu hỏi theo chuyên môn.</span></div></div>
+        <button type="button" id="fillExampleAnswers" class="outline-button hidden" disabled>Nạp 3 câu trả lời minh họa</button>
+        <p id="exampleAnswersNote" class="field-help hidden">Chỉ dùng thử luật trên dữ liệu giả lập; có thể sửa từng câu trước khi phân tích.</p>
+        <label><span id="q1Label">Câu hỏi 1</span>
+          <textarea id="q1" rows="3" placeholder="Câu trả lời của ứng viên" disabled></textarea>
+        </label>
+        <label><span id="q2Label">Câu hỏi 2</span>
+          <textarea id="q2" rows="3" placeholder="Câu trả lời của ứng viên" disabled></textarea>
+        </label>
+        <label><span id="q3Label">Câu hỏi 3</span>
+          <textarea id="q3" rows="3" placeholder="Câu trả lời của ứng viên" disabled></textarea>
+        </label>
+        <button id="analyzeBtn" class="primary" type="submit" disabled>Phân tích ứng viên <span>→</span></button>
+      </form>
+
+      <div class="side-stack">
+      <aside id="jobComparison" class="panel hidden" aria-live="polite">
+        <p class="eyebrow">Đối chiếu yêu cầu HR</p><h2 id="comparisonTitle">Mức đáp ứng tiêu chí</h2>
+        <p id="comparisonSummary" class="field-help"></p>
+        <div class="table-scroll"><table class="criteria-table"><thead><tr><th scope="col">Tiêu chí</th><th scope="col">Trạng thái</th><th scope="col">Căn cứ / hỏi thêm</th></tr></thead><tbody id="criteriaBody"></tbody></table></div>
+      </aside>
+      <aside id="emptyState" class="panel result-panel empty-state">
+        <div class="spark">✦</div>
+        <h2>Sẵn sàng phân tích</h2>
+        <p>Nhập CV cùng ba câu trả lời ngắn để nhận một báo cáo có thể giải thích cho HR.</p>
+        <div class="privacy-note">Công cụ hỗ trợ quyết định, không tự động loại ứng viên. Không chấm theo ảnh, giới tính, tuổi, quê quán hoặc tình trạng gia đình.</div>
+      </aside>
+
+      <aside id="resultPanel" class="panel result-panel hidden" aria-live="polite">
+        <div class="result-top"><div><p class="eyebrow">Báo cáo ứng viên</p><h2 id="resultName">—</h2><p id="resultRole" class="muted">—</p></div><button id="printBtn" class="icon-button" type="button" title="In báo cáo">⎙</button></div>
+        <div class="score-area"><div class="score-ring"><strong id="totalScore">0</strong><span>/100</span></div><div><p id="verdict" class="verdict">—</p><p id="verdictText" class="muted">—</p></div></div>
+        <div class="metrics">
+          <div><div class="metric-line"><span>CV & câu trả lời chuyên môn (50%)</span><b id="cvScore">0</b></div><div class="bar"><i id="cvBar"></i></div></div>
+          <div><div class="metric-line"><span>Bằng chứng trách nhiệm (27%)</span><b id="responsibilityScore">0</b></div><div class="bar"><i id="responsibilityBar"></i></div></div>
+          <div><div class="metric-line"><span>Bằng chứng phối hợp (23%)</span><b id="behaviorScore">0</b></div><div class="bar"><i id="behaviorBar"></i></div></div>
+        </div>
+        <p id="scoreFormula" class="ocr-meta"></p>
+        <p class="profile-note">Điểm là mức đáp ứng bằng chứng theo luật minh họa, không phải xác suất thành công hoặc kết luận tính cách. HR xác minh bằng phỏng vấn.</p>
+        <details class="explain"><summary>Luật và bằng chứng đối chiếu</summary><ul id="rulesList"></ul></details>
+        <section class="explain"><h3>Điểm HR nên hỏi thêm</h3><ul id="questionsList"></ul></section>
+        <div class="decision"><span>Khuyến nghị</span><strong id="decisionText">—</strong></div>
+      </aside>
+      </div>
+    </section>
+
+    </section>
+    <section data-page="cau-hoi" hidden>
+      <div class="page-heading"><h1>Ngân hàng câu hỏi</h1><p>Quản lý câu hỏi và chọn bộ phỏng vấn cho từng vị trí.</p></div>
+      <section class="dashboard-panel">
+        <label class="role-filter">Nhóm vị trí<select id="bankRole"></select></label>
+        <div id="questionBank"></div>
+        <p id="bankStatus" role="status"></p>
+      </section>
+      <dialog id="bankDialog" aria-labelledby="bankDialogTitle">
+        <form id="bankForm">
+          <h2 id="bankDialogTitle"></h2>
+          <p id="bankDialogHelp"></p>
+          <div id="bankDialogFields"></div>
+          <p id="bankError" role="alert"></p>
+          <div class="bank-actions"><button type="button" id="cancelBank" class="outline-button">Hủy</button><button type="submit" id="saveBank" class="bank-primary">Lưu</button></div>
+        </form>
+      </dialog>
+    </section>
+    <section data-page="lich-su" hidden>
+      <div class="page-heading"><h1>Lịch sử tuyển dụng</h1><p>Các lần phân tích đã hoàn tất trên trình duyệt này, theo thứ tự mới nhất.</p></div>
+      <section class="dashboard-panel"><div class="section-line"><h2>Kết quả đánh giá</h2><label class="history-filter">Vị trí<select id="historyRole"></select></label></div><div id="historyRecords"></div></section>
+    </section>
+    <section data-page="yeu-cau" hidden>
+      <div class="page-heading"><h1>Yêu cầu nhân sự</h1><p>Chọn vị trí và thiết lập tiêu chí dùng để đối chiếu hồ sơ.</p></div>
+      <div class="dashboard-panel requirements-page">
+        <label>Vị trí đang tuyển <span class="required-mark">HR chọn để hệ thống đối chiếu</span>
+          <select id="targetRole" aria-label="Vị trí HR đang tuyển"></select>
+        </label>
+        <details class="requirements-editor" open>
+          <summary>Yêu cầu tuyển dụng</summary>
+          <p class="field-help">Cấu hình trước khi giao câu hỏi cho ứng viên. Thay đổi yêu cầu sẽ cần đánh giá lại hồ sơ.</p>
+          <div class="two-col">
+            <label>Tên đợt / vị trí tuyển<input id="jobTitle" maxlength="150" placeholder="VD: Frontend Developer – Đợt 1"></label>
+            <label>Kinh nghiệm tối thiểu (năm)<input id="jobExperience" type="number" min="0" max="40" step="0.5" value="2"></label>
+          </div>
+          <label>Kỹ năng bắt buộc<textarea id="jobMust" rows="2" maxlength="2000" placeholder="React | Vue&#10;SQL"></textarea></label>
+          <label>Kỹ năng ưu tiên<textarea id="jobPreferred" rows="2" maxlength="2000" placeholder="Docker&#10;Tiếng Anh | English"></textarea></label>
+          <label>Chứng chỉ cần xác minh<textarea id="jobCertificates" rows="2" maxlength="2000" placeholder="VD: TOEIC | IELTS (chỉ kiểm tra có đề cập)"></textarea></label>
+          <p class="field-help">Mỗi dòng hoặc dấu phẩy là một tiêu chí; dùng | cho các lựa chọn tương đương. Để trống kỹ năng sẽ dùng tri thức mặc định của nghề. Chứng chỉ được đánh dấu để HR kiểm tra, chưa kiểm tra hiệu lực hoặc điểm số.</p>
+          <button type="button" id="applyJob" class="outline-button">Áp dụng yêu cầu</button>
+          <p id="jobStatus" class="field-help" role="status"></p>
+        </details>
+        <a class="continue-link" href="#ho-so">Tiếp nhận hồ sơ cho vị trí này →</a>
+      </div>
+    </section>
+    <p id="historyNotice" role="status"></p>
+  </main>
+  <footer>TalentLens • Đồ án Hệ chuyên gia • Dữ liệu chỉ lưu trong trình duyệt</footer>
+  <script async src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="knowledge.js"></script>
+  <script src="expert-engine.js"></script>
+  <script src="examples.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
