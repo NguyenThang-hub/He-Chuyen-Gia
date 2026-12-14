@@ -38,7 +38,7 @@
       <p id="assessmentJob" class="active-job"></p>
     <section class="layout">
       <form id="assessmentForm" class="panel input-panel">
-        <div class="panel-heading"><div><p class="eyebrow">Không gian HR</p><h2>Tiếp nhận hồ sơ</h2></div><button type="button" id="sampleBtn" class="link-button">Nạp ví dụ</button></div>
+        <div class="panel-heading"><div><p class="eyebrow">Không gian HR</p><h2>Tiếp nhận hồ sơ</h2></div></div>
         <div class="input-mode" role="group" aria-label="Cách nhập hồ sơ">
           <button type="button" id="fileMode" aria-pressed="true">Tải CV ảnh / PDF</button>
           <button type="button" id="manualMode" aria-pressed="false">HR nhập thông tin</button>
@@ -57,18 +57,6 @@
         </section>
         </section>
         <section id="manualEntry" class="manual-entry hidden" aria-label="Hồ sơ nhập tay">
-          <details class="example-lab" open>
-            <summary>Ví dụ để kiểm chứng luật</summary>
-            <p class="field-help">Hồ sơ giả lập theo nghề HR đang chọn. Nạp mẫu sẽ thay yêu cầu tuyển và các ô nhập tay hiện tại; bạn có thể chỉnh lại để thử.</p>
-            <label>Tình huống kiểm tra<select id="exampleScenario" aria-label="Tình huống mẫu"></select></label>
-            <button type="button" id="loadManualExample" class="outline-button">Nạp yêu cầu & hồ sơ mẫu</button>
-            <p id="exampleDescription" class="field-help"></p>
-            <section id="exampleCheck" class="hidden" aria-live="polite">
-              <p id="exampleStatus" class="field-help"></p>
-              <div class="table-scroll"><table class="criteria-table"><thead><tr><th>Kiểm tra</th><th>Kỳ vọng gốc</th><th>Kết quả hiện tại</th></tr></thead><tbody id="exampleChecksBody"></tbody></table></div>
-              <p id="exampleScore" class="field-help"></p>
-            </section>
-          </details>
           <p class="field-help">Nhập các ý chính từ hồ sơ hoặc trao đổi với ứng viên. Ô chưa rõ có thể để trống; đừng điền thay bằng yêu cầu tuyển.</p>
           <div class="two-col">
             <label>Họ tên<input id="manualName" maxlength="100" placeholder="Nguyễn Văn A"></label>
@@ -85,8 +73,6 @@
 
         <div id="manualReview" class="fit-alert hidden"><strong>Hồ sơ cần HR rà soát</strong><p id="fitReviewReason"></p><label><input id="allowReview" type="checkbox"> HR đã kiểm tra và muốn tiếp tục phỏng vấn vị trí này</label></div>
         <div id="questionSection" class="question-title"><div><p class="eyebrow">Phỏng vấn rút gọn</p><h3>Bộ 3 câu hỏi phỏng vấn</h3><span id="questionContext">Tải CV, kiểm tra nội dung và mở bộ câu hỏi theo chuyên môn.</span></div></div>
-        <button type="button" id="fillExampleAnswers" class="outline-button hidden" disabled>Nạp 3 câu trả lời minh họa</button>
-        <p id="exampleAnswersNote" class="field-help hidden">Chỉ dùng thử luật trên dữ liệu giả lập; có thể sửa từng câu trước khi phân tích.</p>
         <label><span id="q1Label">Câu hỏi 1</span>
           <textarea id="q1" rows="3" placeholder="Câu trả lời của ứng viên" disabled></textarea>
         </label>
@@ -157,20 +143,26 @@
         <label>Vị trí đang tuyển <span class="required-mark">HR chọn để hệ thống đối chiếu</span>
           <select id="targetRole" aria-label="Vị trí HR đang tuyển"></select>
         </label>
-        <details class="requirements-editor" open>
-          <summary>Yêu cầu tuyển dụng</summary>
-          <p class="field-help">Cấu hình trước khi giao câu hỏi cho ứng viên. Thay đổi yêu cầu sẽ cần đánh giá lại hồ sơ.</p>
+        <div class="requirements-editor">
+          <h2>Tiêu chí cho vị trí này</h2>
+          <p class="field-help">Chọn gợi ý hoặc nhập tiêu chí riêng. Khi xác nhận, bộ yêu cầu được lưu trên trình duyệt này và dùng ngay để đối chiếu hồ sơ.</p>
           <div class="two-col">
             <label>Tên đợt / vị trí tuyển<input id="jobTitle" maxlength="150" placeholder="VD: Frontend Developer – Đợt 1"></label>
-            <label>Kinh nghiệm tối thiểu (năm)<input id="jobExperience" type="number" min="0" max="40" step="0.5" value="2"></label>
+            <label>Kinh nghiệm tối thiểu (năm)<input id="jobExperience" list="experienceOptions" type="number" min="0" max="40" step="0.5" value="2"></label>
+            <datalist id="experienceOptions"><option value="0"><option value="1"><option value="2"><option value="3"><option value="5"><option value="10"></datalist>
           </div>
-          <label>Kỹ năng bắt buộc<textarea id="jobMust" rows="2" maxlength="2000" placeholder="React | Vue&#10;SQL"></textarea></label>
-          <label>Kỹ năng ưu tiên<textarea id="jobPreferred" rows="2" maxlength="2000" placeholder="Docker&#10;Tiếng Anh | English"></textarea></label>
-          <label>Chứng chỉ cần xác minh<textarea id="jobCertificates" rows="2" maxlength="2000" placeholder="VD: TOEIC | IELTS (chỉ kiểm tra có đề cập)"></textarea></label>
-          <p class="field-help">Mỗi dòng hoặc dấu phẩy là một tiêu chí; dùng | cho các lựa chọn tương đương. Để trống kỹ năng sẽ dùng tri thức mặc định của nghề. Chứng chỉ được đánh dấu để HR kiểm tra, chưa kiểm tra hiệu lực hoặc điểm số.</p>
-          <button type="button" id="applyJob" class="outline-button">Áp dụng yêu cầu</button>
+          <p class="field-help">Mỗi dòng là một tiêu chí. Ví dụ, nhập React | Vue nếu chấp nhận một trong hai. Có thể nhập tối đa 30 tiêu chí cho một vị trí.</p>
+          <div class="job-groups">
+            <fieldset><legend>Kỹ năng bắt buộc</legend><select id="jobMustPick" aria-label="Gợi ý kỹ năng bắt buộc"></select><textarea id="jobMust" aria-label="Danh sách kỹ năng bắt buộc" rows="3" maxlength="2000" placeholder="Nhập kỹ năng, mỗi dòng một tiêu chí"></textarea></fieldset>
+            <fieldset><legend>Kỹ năng ưu tiên</legend><select id="jobPreferredPick" aria-label="Gợi ý kỹ năng ưu tiên"></select><textarea id="jobPreferred" aria-label="Danh sách kỹ năng ưu tiên" rows="3" maxlength="2000" placeholder="Nhập kỹ năng ưu tiên"></textarea></fieldset>
+            <fieldset><legend>Chứng chỉ cần xác minh</legend><select id="jobCertificatesPick" aria-label="Gợi ý chứng chỉ"></select><textarea id="jobCertificates" aria-label="Danh sách chứng chỉ" rows="3" maxlength="2000" placeholder="Ví dụ: IELTS | TOEIC"></textarea></fieldset>
+            <fieldset><legend>Yêu cầu bổ sung</legend><select id="jobOtherPick" aria-label="Gợi ý yêu cầu bổ sung"></select><textarea id="jobOther" aria-label="Danh sách yêu cầu bổ sung" rows="3" maxlength="2000" placeholder="Ví dụ: Làm việc theo ca"></textarea></fieldset>
+          </div>
+          <p class="field-help">Với chứng chỉ và yêu cầu bổ sung, hệ thống tìm cụm từ trong hồ sơ để HR kiểm chứng.</p>
+          <button type="button" id="applyJob" class="outline-button">Xác nhận, lưu và áp dụng</button>
+          <button type="button" id="reloadJob" class="link-button hidden">Nạp lại yêu cầu đã lưu</button>
           <p id="jobStatus" class="field-help" role="status"></p>
-        </details>
+        </div>
         <a class="continue-link" href="#ho-so">Tiếp nhận hồ sơ cho vị trí này →</a>
       </div>
     </section>
@@ -181,7 +173,6 @@
   <script async src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="knowledge.js"></script>
   <script src="expert-engine.js"></script>
-  <script src="examples.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

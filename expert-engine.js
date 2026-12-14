@@ -39,16 +39,18 @@
     const minExperience=input.minExperience===undefined?2:Number(input.minExperience);
     if(!Number.isFinite(minExperience)||minExperience<0||minExperience>40)throw Error('Kinh nghiệm tối thiểu phải từ 0 đến 40 năm.');
     const must=parseCriteria(input.must),preferred=parseCriteria(input.preferred),certificates=parseCriteria(input.certificates);
-    if([...must,...preferred,...certificates].length>30)throw Error('Tối đa 30 tiêu chí cho một yêu cầu tuyển dụng.');
+    const other=parseCriteria(input.other);
+    if(must.length + preferred.length + certificates.length + other.length > 30)throw Error('Tối đa 30 tiêu chí cho một yêu cầu tuyển dụng.');
     const mustTerms=new Set(must.flat().map(normalize));
     if(preferred.flat().some(t=>mustTerms.has(normalize(t))))throw Error('Kỹ năng ưu tiên không được trùng kỹ năng bắt buộc.');
-    return{title:String(input.title||'').trim().slice(0,150),minExperience,must,preferred,certificates,revision:Number(input.revision)||1};
+    return{title:String(input.title||'').trim().slice(0,150),minExperience,must,preferred,certificates,other,revision:Number(input.revision)||1};
   }
   function compareRequirements(text,input={}){
     const job=normalizeJob(input),profile=extractProfile(text);
-    const check=(groups,kind)=>groups.map((terms,i)=>{const hits=matches(text,terms);return{id:'JOB-'+(kind==='must'?'M':kind==='preferred'?'P':'C')+(i+1),kind,label:terms.join(' | '),status:hits.length?'met':'unknown',evidence:hits.length?excerpt(text,hits[0]):'',reason:hits.length?'Có tín hiệu trong hồ sơ':'Chưa thấy bằng chứng; cần xác minh'};});
+    const prefix={must:'JOB-M',preferred:'JOB-P',certificate:'JOB-C',other:'JOB-X'};
+    const check=(groups,kind)=>groups.map((terms,i)=>{const hits=matches(text,terms);return{id:prefix[kind]+(i+1),kind,label:terms.join(' | '),status:hits.length?'met':'unknown',evidence:hits.length?excerpt(text,hits[0]):'',reason:hits.length?'Có tín hiệu trong hồ sơ':'Chưa thấy bằng chứng; cần xác minh'};});
     const experience={id:'JOB-EXP',kind:'experience',label:`Kinh nghiệm tối thiểu ${job.minExperience} năm`,status:job.minExperience===0?'met':profile.experience===null?'unknown':profile.experience>=job.minExperience?'met':'below',evidence:profile.experience===null?'':`${profile.experience} năm được nêu trong hồ sơ`,reason:job.minExperience===0?'HR không yêu cầu kinh nghiệm':profile.experience===null?'Hồ sơ chưa ghi rõ số năm':profile.experience>=job.minExperience?'Đáp ứng ngưỡng HR đặt':'Số năm tự khai thấp hơn ngưỡng HR đặt'};
-    const rows=[...check(job.must,'must'),experience,...check(job.certificates,'certificate'),...check(job.preferred,'preferred')];
+    const rows=[...check(job.must,'must'),experience,...check(job.certificates,'certificate'),...check(job.preferred,'preferred'),...check(job.other,'other')];
     const mandatory=rows.filter(r=>r.kind!=='preferred'),needsReview=mandatory.some(r=>r.status!=='met');
     return{job,rows,needsReview,met:mandatory.filter(r=>r.status==='met').length,total:mandatory.length};
   }

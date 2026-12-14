@@ -1,29 +1,33 @@
 // Kiểm thử điều phối UI trong DOM giả lập, không thay thế kiểm thử trình duyệt/OCR thật.
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const K=require('../knowledge'),E=require('../expert-engine');
-const X=require('../examples');
-function setup(){
+function setup(records = new Map()){
  const ids=[...fs.readFileSync('index.html','utf8').matchAll(/id="([^"]+)"/g)].map(m=>m[1]);
  const elements=Object.fromEntries(ids.map(id=>[id,{value:id==='targetRole'?'developer':'',disabled:false,checked:false,required:false,textContent:'',innerHTML:'',attributes:{},setAttribute(key,value){this.attributes[key]=value},style:{setProperty(){}},handlers:{},classList:{values:new Set(),add(x){this.values.add(x)},remove(x){this.values.delete(x)},toggle(x,yes){yes?this.values.add(x):this.values.delete(x)}},addEventListener(event,fn){this.handlers[event]=fn},scrollIntoView(){}}]));
- const context=vm.createContext({crypto:require('node:crypto'),window:{TalentKnowledge:K,TalentExpert:E,TalentExamples:X,print(){}},document:{addEventListener(){},getElementById(id){assert.ok(elements[id],'ID tồn tại: '+id);return elements[id]},querySelector(){return{style:{setProperty(){}}}}},console});
+ const localStorage={getItem:key=>records.get(key)??null,setItem:(key,value)=>records.set(key,value)};
+ const context=vm.createContext({crypto:require('node:crypto'),window:{localStorage,TalentKnowledge:K,TalentExpert:E,print(){}},document:{addEventListener(){},getElementById(id){assert.ok(elements[id],'ID tồn tại: '+id);return elements[id]},querySelector(){return{style:{setProperty(){}}}}},console});
  vm.runInContext(fs.readFileSync('app.js','utf8'),context);
  return{el:elements,run:code=>vm.runInContext(code,context),event:(id,name)=>elements[id].handlers[name]({preventDefault(){}})};
 }
-test('Mẫu phải xác nhận trước, bộ câu hỏi cố định và gửi ra báo cáo',()=>{
- const s=setup();s.event('sampleBtn','click');assert.equal(s.el.q1.disabled,true);
+function loadTranscript(session) {
+  const text = ['Họ tên: Trần Minh Anh','Software Developer','Kinh nghiệm: 3 năm','React SQL Docker Git'].join('\n');
+  session.run("resetForUpload(); showTranscript(" + JSON.stringify(text) + ",{name:'cv.pdf',source:'PDF văn bản',confidence:null},scanId)");
+}
+test('Hồ sơ phải xác nhận trước, bộ câu hỏi cố định và gửi ra báo cáo',()=>{
+ const s=setup();loadTranscript(s);assert.equal(s.el.q1.disabled,true);
  s.event('applyOcr','click');assert.equal(s.el.q1.disabled,false);assert.match(s.el.q1Label.textContent,/API trả lỗi/);
  assert.ok(!s.el.rotateQuestions);
  ['q1','q2','q3'].forEach(id=>s.el[id].value='Tôi trình bày một ví dụ công việc cụ thể có kiểm tra và theo dõi kết quả.');
  s.event('assessmentForm','submit');assert.ok(!s.el.resultPanel.classList.values.has('hidden'));assert.match(s.el.scoreFormula.textContent,/50%/);
 });
 test('Sai nghề cần HR xác nhận, không khóa vĩnh viễn luồng',()=>{
- const s=setup();s.event('sampleBtn','click');s.el.ocrText.value='Cabin Crew\nFirst aid và cabin safety\n2 years of experience';s.event('applyOcr','click');
+ const s=setup();loadTranscript(s);s.el.ocrText.value='Cabin Crew\nFirst aid và cabin safety\n2 years of experience';s.event('applyOcr','click');
  assert.equal(s.el.q1.disabled,true);assert.ok(!s.el.manualReview.classList.values.has('hidden'));
  s.el.allowReview.checked=true;s.event('allowReview','change');assert.equal(s.el.q1.disabled,false);
  s.el.allowReview.checked=false;s.event('allowReview','change');assert.equal(s.el.q1.disabled,true);
 });
 test('Sửa bản chép, đổi nghề và tải mới không giữ điểm/câu trả lời cũ',()=>{
- const s=setup();s.event('sampleBtn','click');s.event('applyOcr','click');
+ const s=setup();loadTranscript(s);s.event('applyOcr','click');
  s.el.q1.value='Cũ';s.el.targetRole.value='aviation';s.event('targetRole','change');assert.equal(s.el.q1.value,'');assert.match(s.el.q1Label.textContent,/hành khách/);
  s.event('ocrText','input');assert.equal(s.el.q1.disabled,true);
  s.run('resetForUpload()');assert.equal(s.el.analyzeBtn.disabled,true);assert.equal(s.el.q1.value,'');
@@ -33,7 +37,7 @@ test('PDF văn bản không hiển thị độ chính xác giả 100%',()=>{
  assert.equal(s.el.ocrQuality.textContent,'Văn bản có sẵn');assert.match(s.el.ocrMeta.textContent,/không có chỉ số/);
 });
 test('Giới hạn tệp và lỗi định dạng làm sạch dữ liệu cũ',async()=>{
- const s=setup();s.event('sampleBtn','click');s.event('applyOcr','click');
+ const s=setup();loadTranscript(s);s.event('applyOcr','click');
  await s.run("upload({name:'large.pdf',type:'application/pdf',size:6000000})");
  assert.match(s.el.scanStatus.textContent,/vượt 5 MB/);assert.equal(s.el.analyzeBtn.disabled,true);
 });
@@ -55,7 +59,7 @@ test('HR nhập tay đối chiếu cùng bộ yêu cầu, không cần tải t�
  ['q1','q2','q3'].forEach(id=>s.el[id].value='Tôi làm rõ dữ liệu và trao đổi với đồng nghiệp về cách xử lý.');s.event('assessmentForm','submit');assert.match(s.el.rulesList.innerHTML,/JOB-M1/);assert.match(s.el.resultRole.textContent,/bản 2/);
 });
 test('Thiếu kỹ năng bắt buộc phải rà soát; sửa yêu cầu làm mất hiệu lực câu trả lời',()=>{
- const s=setup();s.event('sampleBtn','click');s.event('applyOcr','click');s.el.q1.value='Một câu trả lời trước đó';
+ const s=setup();loadTranscript(s);s.event('applyOcr','click');s.el.q1.value='Một câu trả lời trước đó';
  s.el.jobMust.value='Kubernetes';s.event('jobMust','input');assert.equal(s.el.analyzeBtn.disabled,true);
  s.event('applyJob','click');assert.equal(s.el.q1.value,'');assert.equal(s.el.q1.disabled,true);assert.match(s.el.fitReviewReason.textContent,/Kubernetes/);
  s.el.allowReview.checked=true;s.event('allowReview','change');assert.equal(s.el.q1.disabled,false);
@@ -65,36 +69,44 @@ test('Yêu cầu áp dụng được giữ riêng theo nghề trong phiên làm 
  s.el.targetRole.value='aviation';s.event('targetRole','change');assert.equal(s.el.jobMust.value,'');
  s.el.targetRole.value='developer';s.event('targetRole','change');assert.equal(s.el.jobMust.value,'React');
 });
+test('HR chọn gợi ý, nhập thêm và xác nhận một lần để lưu theo vị trí', async () => {
+ const records = new Map(), s = setup(records);
+ s.el.jobMustPick.value='react'; s.event('jobMustPick','change');
+ s.el.jobMustPick.value='react'; s.event('jobMustPick','change');
+ assert.equal(s.el.jobMust.value,'react');
+ s.el.jobMust.value += '\nSQL'; s.event('jobMust','input');
+ s.el.jobOther.value='Làm việc theo ca'; s.event('jobOther','input');
+ assert.equal(setup(records).el.jobOther.value,'');
+ await s.event('applyJob','click');
+ const reopened = setup(records);
+ assert.equal(reopened.el.jobMust.value,'react\nSQL');
+ assert.equal(reopened.el.jobOther.value,'Làm việc theo ca');
+ loadTranscript(reopened); reopened.event('applyOcr','click');
+ assert.match(reopened.el.criteriaBody.innerHTML,/JOB-X1/);
+ assert.match(reopened.el.fitReviewReason.textContent,/Làm việc theo ca/);
+ reopened.el.targetRole.value='aviation'; reopened.event('targetRole','change');
+ assert.equal(reopened.el.jobOther.value,'');
+ s.event('manualMode','click');
+ assert.equal(setup(records).el.jobMust.value,'react\nSQL');
+});
+test('Lỗi lưu và bản nháp cũ ở tab khác không ghi đè bộ yêu cầu', async () => {
+ const records = new Map(), a = setup(records), b = setup(records);
+ a.el.jobTitle.value='Đợt A'; await a.event('applyJob','click');
+ b.el.jobTitle.value='Đợt B'; b.event('jobTitle','input'); await b.event('applyJob','click');
+ assert.match(b.el.jobStatus.textContent,/tab khác/);
+ assert.equal(setup(records).el.jobTitle.value,'Đợt A');
+ b.event('reloadJob','click');
+ b.run('window').localStorage.setItem = () => { throw Error('QuotaExceededError') };
+ b.el.jobMust.value='SQL'; b.event('jobMust','input'); await b.event('applyJob','click');
+ assert.match(b.el.jobStatus.textContent,/Chưa lưu/);
+ assert.equal(b.el.jobMust.value,'SQL');
+ assert.equal(b.run('appliedJob.must.length'),0);
+});
 test('Sửa hồ sơ nhập tay và đổi chế độ không giữ báo cáo cũ',()=>{
  const s=setup();s.event('manualMode','click');s.el.manualName.value='A';s.el.manualSkills.value='React SQL';s.el.manualExperience.value='3';s.event('applyManual','click');assert.equal(s.el.q1.disabled,false);
  s.event('manualSkills','input');assert.equal(s.el.analyzeBtn.disabled,true);assert.ok(s.el.jobComparison.classList.values.has('hidden'));
  s.event('fileMode','click');assert.equal(s.el.manualSkills.disabled,true);assert.equal(s.el.cvFile.disabled,false);
 });
-test('Nạp mẫu vào các ô thật, đối chiếu 8 kỳ vọng và chấm điểm từ luật',()=>{
- const s=setup();s.event('manualMode','click');s.event('loadManualExample','click');
- assert.equal(s.el.manualRole.value,'Software Developer');assert.equal(s.el.jobMust.value,'JavaScript\nSQL');
- assert.equal(s.el.q1.disabled,true);s.event('applyManual','click');assert.match(s.el.exampleStatus.textContent,/8\/8/);
- s.event('fillExampleAnswers','click');s.event('assessmentForm','submit');
- assert.equal(s.el.totalScore.textContent,100);assert.match(s.el.exampleScore.textContent,/Điểm thực tế: 100\/100/);
-});
-test('Sửa kinh nghiệm mẫu báo đang chờ, sau đối chiếu hiển thị khác kỳ vọng',()=>{
- const s=setup();s.event('manualMode','click');s.event('loadManualExample','click');s.event('applyManual','click');
- s.el.manualExperience.value='1';s.event('manualExperience','input');assert.match(s.el.exampleChecksBody.innerHTML,/Chưa đối chiếu lại/);
- s.event('applyManual','click');assert.match(s.el.exampleStatus.textContent,/Dữ liệu đã chỉnh/);assert.match(s.el.exampleChecksBody.innerHTML,/Thấp hơn ngưỡng/);assert.equal(s.el.q1.disabled,true);
- s.el.allowReview.checked=true;s.event('allowReview','change');s.event('fillExampleAnswers','click');s.event('assessmentForm','submit');assert.ok(s.el.totalScore.textContent<100);
-});
-test('Mẫu thiếu kỹ năng không tự duyệt HR; nạp mẫu khôi phục dữ liệu gốc',()=>{
- const s=setup();s.event('manualMode','click');s.el.exampleScenario.value='missingSkill';s.event('loadManualExample','click');s.event('applyManual','click');
- assert.match(s.el.exampleStatus.textContent,/8\/8/);assert.equal(s.el.fillExampleAnswers.disabled,true);assert.equal(s.el.allowReview.checked,false);
- s.el.manualExperience.value='0';s.event('manualExperience','input');s.event('loadManualExample','click');assert.equal(s.el.manualExperience.value,'3');
-});
-test('Đổi yêu cầu làm kỳ vọng chờ cập nhật và tải tệp rời chế độ mẫu',()=>{
- const s=setup();s.event('manualMode','click');s.event('loadManualExample','click');s.event('applyManual','click');
- s.el.jobExperience.value='5';s.event('jobExperience','input');assert.match(s.el.exampleChecksBody.innerHTML,/Chưa đối chiếu lại/);
- s.event('applyJob','click');assert.match(s.el.exampleStatus.textContent,/Dữ liệu đã chỉnh/);
- s.event('fileMode','click');assert.ok(s.el.exampleCheck.classList.values.has('hidden'));assert.ok(s.el.fillExampleAnswers.classList.values.has('hidden'));
-});
-
 test('Lịch sử ghi một mục sau khi phân tích và đọc lại được ở phiên mới', () => {
   const storage = new Map();
   const localStorage = {
@@ -105,7 +117,7 @@ test('Lịch sử ghi một mục sau khi phân tích và đọc lại được 
   };
   const session = setup();
   session.run('window').localStorage = localStorage;
-  session.event('sampleBtn', 'click');
+  loadTranscript(session);
   session.event('applyOcr', 'click');
   assert.equal(storage.size, 0);
   for (const id of ['q1', 'q2', 'q3']) session.el[id].value = 'Trả lời để kiểm tra báo cáo.';
@@ -115,7 +127,6 @@ test('Lịch sử ghi một mục sau khi phân tích và đọc lại được 
   const rows = nextSession.run('readAssessments()');
   assert.equal(rows.length, 1);
   assert.equal(rows[0].role, 'developer');
-  assert.equal(rows[0].sample, true);
   assert.equal(rows[0].score, session.el.totalScore.textContent);
   assert.equal(rows[0].name, session.el.resultName.textContent);
   assert.ok(!JSON.stringify(rows).includes('minh.anh@example.com'));
@@ -172,7 +183,7 @@ test('Bộ đã chọn được chốt khi xác nhận hồ sơ, kể cả khi q
   const s = setup();
   useBankStorage(s);
   s.run("const roleBank = readBank('developer'); roleBank.picks = ['q4','q2','q3']; window.localStorage.setItem(bankPrefix + 'developer', JSON.stringify(roleBank));");
-  s.event('sampleBtn','click'); s.event('applyOcr','click');
+  loadTranscript(s); s.event('applyOcr','click');
   assert.ok(s.el.q1Label.textContent.includes(K.roles.developer.questions[3]));
   s.el.q1.value = 'Câu trả lời đang nhập';
   s.run("roleBank.picks[0] = 'q5'; window.localStorage.setItem(bankPrefix + 'developer', JSON.stringify(roleBank));");

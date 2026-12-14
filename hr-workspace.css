@@ -1,5 +1,4 @@
 .requirements-editor{border:1px solid var(--line);border-radius:10px;background:#f5faf7;padding:16px;margin:8px 0 22px}.requirements-editor summary{font-size:14px;font-weight:700;cursor:pointer}.requirements-editor label{margin-bottom:12px}.field-help{font-size:11px;color:var(--muted);line-height:1.6;margin:9px 0 13px}.input-mode{display:flex;background:#e6eee9;padding:4px;border-radius:9px;margin-bottom:18px;gap:4px}.input-mode button{flex:1;border:0;background:transparent;padding:10px 8px;border-radius:6px;color:#4d6b61;font-size:12px;font-weight:700;cursor:pointer}.input-mode button[aria-pressed=true]{background:white;box-shadow:0 2px 6px #244b3918;color:var(--green)}.manual-entry{background:#fafbf8;padding:15px;border:1px solid var(--line);border-radius:10px;margin-bottom:20px}#jobComparison{padding:24px}.table-scroll{overflow-x:auto}.criteria-table{width:100%;border-collapse:collapse;font-size:11px}.criteria-table th,.criteria-table td{text-align:left;vertical-align:top;padding:10px 7px;border-bottom:1px solid var(--line);line-height:1.55;overflow-wrap:anywhere}.criteria-table th{font-weight:600;color:var(--muted)}.criteria-table th:first-child{width:33%}.criteria-table th:nth-child(2){width:25%}.criterion-kind{font-size:10px;color:var(--muted);display:block}.criterion-status{display:inline-block;border-radius:5px;padding:3px 6px;white-space:nowrap}.criterion-status.met{background:#ddf3e8;color:#176244}.criterion-status.below{background:#fce8e2;color:#a24527}.criterion-status.unknown{background:#fff2d5;color:#856123}.job-draft{color:#8a6320}.job-error{color:#a53b2e}@media(max-width:500px){.requirements-editor{padding:12px}#jobComparison{padding:18px}.criteria-table{font-size:10px}}@media print{#jobComparison{break-inside:auto}.criteria-table tr{break-inside:avoid}}
-.example-lab{border:1px dashed #9dbfb0;background:#f0f7f3;border-radius:8px;padding:12px;margin-bottom:18px}.example-lab summary{font-weight:700;cursor:pointer;font-size:13px}.example-match{color:#176244}.example-difference{color:#9c5326}#fillExampleAnswers{margin-bottom:10px}#exampleCheck{border-top:1px solid var(--line);margin-top:12px}
 
 /* Không gian tuyển dụng */
 :root { --rail: 230px; --surface: #fff; --canvas: #f5f7f5; }
@@ -90,6 +89,12 @@ footer { margin-left: var(--rail); }
 
 
 .bank-selected { padding: 20px; border: 1px solid #c8dfcf; border-radius: 12px; background: #f2f8f1; }
+.job-groups { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.job-groups fieldset { min-width: 0; margin: 0; padding: 10px 14px 14px; border: 1px solid var(--line); border-radius: 10px; background: white; }
+.job-groups legend { padding: 0 5px; font-weight: 650; }
+.job-groups textarea { font-weight: 400; }
+#reloadJob { margin: 8px 12px; }
+@media (max-width: 680px) { .job-groups { grid-template-columns: 1fr; } }
 .bank-library { margin: 30px 0 8px; }
 .bank-rows li { align-items: center; justify-content: space-between; }
 .bank-list li > div:first-child, .delete-preview { overflow-wrap: anywhere; }

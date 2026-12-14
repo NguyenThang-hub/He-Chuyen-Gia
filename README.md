@@ -8,11 +8,11 @@ Khuyến nghị cài sẵn Node.js rồi chạy trong thư mục dự án:
 node server.js
 ```
 
-Mở `http://127.0.0.1:8765` trên máy vừa chạy lệnh. Máy chủ chỉ lắng nghe tại máy đó. Ctrl+C để dừng. Có thể mở `index.html` trực tiếp, nhưng tải worker của OCR/PDF có thể bị hạn chế tùy trình duyệt. Cần Internet để tải thư viện OCR, dữ liệu ngôn ngữ và PDF.js từ CDN; nội dung CV được xử lý trong trình duyệt. CV và câu trả lời chỉ nằm trong bộ nhớ trang. Sau mỗi lần phân tích, Lịch sử tuyển dụng lưu tên, vị trí, thời điểm, điểm và dấu hiệu hồ sơ mẫu trong trình duyệt.
+Mở `http://127.0.0.1:8765` trên máy vừa chạy lệnh. Máy chủ chỉ lắng nghe tại máy đó. Ctrl+C để dừng. Có thể mở `index.html` trực tiếp, nhưng tải worker của OCR/PDF có thể bị hạn chế tùy trình duyệt. Cần Internet để tải thư viện OCR, dữ liệu ngôn ngữ và PDF.js từ CDN; nội dung CV được xử lý trong trình duyệt. CV và câu trả lời chỉ nằm trong bộ nhớ trang. Sau mỗi lần phân tích, Lịch sử tuyển dụng lưu tên, vị trí, thời điểm, điểm trong trình duyệt.
 
 ## Quy trình demo để nộp học phần
 
-1. Trong **Yêu cầu nhân sự**, HR chọn vị trí đang tuyển (11 nhóm, gồm Tiếp viên hàng không), chỉnh yêu cầu và bấm **Áp dụng yêu cầu**.
+1. Trong **Yêu cầu nhân sự**, HR chọn vị trí đang tuyển (11 nhóm, gồm Tiếp viên hàng không), chỉnh yêu cầu và bấm **Xác nhận, lưu và áp dụng**.
 2. Mở **Đánh giá hồ sơ**, chọn **Tải CV ảnh / PDF** (tối đa 5 MB, 5 trang) hoặc **HR nhập thông tin**.
 3. Kiểm tra bản chép, sửa lỗi đọc nếu có, nhấn **Xác nhận nội dung và mở bộ câu hỏi**.
 4. Xem bảng hồ sơ: tên khi có nhãn rõ trong CV, liên hệ, kinh nghiệm tự khai, nghề nhận diện, kỹ năng khớp và nhóm cần kiểm chứng.
@@ -24,7 +24,7 @@ Mở `http://127.0.0.1:8765` trên máy vừa chạy lệnh. Máy chủ chỉ l�
 
 HR có thể cấu hình tên đợt tuyển, kinh nghiệm tối thiểu, kỹ năng bắt buộc, kỹ năng ưu tiên và tên chứng chỉ cần xác minh. Mỗi dòng/dấu phẩy là một tiêu chí. Dùng `React | Vue` nếu một trong hai được chấp nhận. Các nhóm này do HR khai báo, hệ thống không tự hiểu từ đồng nghĩa chưa khai báo.
 
-Yêu cầu áp dụng được giữ riêng cho từng nghề trong phiên làm việc (chưa lưu sau khi tải lại trang). Mỗi lần áp dụng tăng phiên bản; thay đổi sẽ xóa hiệu lực câu trả lời và điểm cũ, phải đánh giá lại trước khi giao kết quả. Bản nháp đang chỉnh chưa được dùng để chấm.
+Mỗi nhóm có danh sách gợi ý và ô nhập nhiều dòng. HR cũng có thể thêm yêu cầu bổ sung như làm việc theo ca. Luật JOB-X tìm bằng chứng theo cụm từ và yêu cầu HR xác minh nếu còn thiếu. Nút **Xác nhận, lưu và áp dụng** lưu riêng từng vị trí trên trình duyệt và đối chiếu lại hồ sơ đã xác nhận khi đổi bộ yêu cầu. Các lần mở sau dùng lại bản đã lưu.
 
 Luồng nhập tay gồm họ tên, chức danh gần nhất, kinh nghiệm, kỹ năng, chứng chỉ, thành tựu và liên hệ. Họ tên/kỹ năng cần có; các trường khác có thể bỏ trống nếu chưa biết. Ô kinh nghiệm trống khác với 0 năm. Dữ liệu HR nhập tay được ghi nguồn rõ ràng, không giả vờ OCR và không tự điền kỹ năng/chức danh từ yêu cầu tuyển. Hồ sơ nhập tay và CV đều đi qua cùng bộ luật và ba câu hỏi HR đã chọn.
 
@@ -38,18 +38,6 @@ Sau xác nhận hồ sơ, bảng **Đối chiếu yêu cầu HR** hiện trướ
 
 Chứng chỉ mới kiểm tra việc đề cập tên, chưa xác minh hiệu lực/điểm số/chứng chỉ thật. Các kỹ năng chưa xuất hiện cũng cần phỏng vấn, không tự động loại ứng viên.
 
-## Ví dụ kiểm chứng trong phần nhập tay
-
-Trong **HR nhập thông tin → Ví dụ để kiểm chứng luật**, chọn một trong 6 tình huống cho nghề đang tuyển: đáp ứng đầy đủ, thiếu kỹ năng bắt buộc, thiếu số năm kinh nghiệm, chưa khai kinh nghiệm, trái ngành và phủ định kỹ năng. Có 66 tổ hợp mẫu cho 11 nghề.
-
-1. Bấm **Nạp yêu cầu & hồ sơ mẫu**. Nút này thay bộ yêu cầu đang áp dụng cho nghề đó và các ô nhập tay bằng dữ liệu giả lập; chưa tự chấm điểm.
-2. Xem hoặc sửa các ô rồi bấm **Đối chiếu hồ sơ & mở câu hỏi**.
-3. Bảng hiển thị 8 kỳ vọng gốc đặt sẵn, kết quả thực tế từ bộ luật và điểm khác biệt. Nếu sửa hồ sơ/yêu cầu, các kỳ vọng gốc được ghi rõ chỉ để tham khảo; khi chưa chạy lại thì bảng không hiển thị kết quả cũ.
-4. Muốn kiểm tra điểm, dùng **Nạp 3 câu trả lời minh họa** rồi bấm **Phân tích ứng viên**. Với ca đáp ứng đầy đủ, đúng nguyên dữ liệu và câu trả lời mẫu thì kỳ vọng là 100/100 theo thang điểm minh họa. Các ca cần rà soát phải được HR xác nhận tiếp tục trước khi mở câu hỏi.
-5. Ví dụ: đổi kinh nghiệm từ 3 xuống 1 năm rồi đối chiếu lại. Dòng kinh nghiệm phải chuyển từ có bằng chứng sang thấp hơn ngưỡng; sau khi trả lời và chấm lại, điểm phải giảm. Để trống số năm phải hiện cần xác minh, không kết luận 0 năm.
-
-Mẫu dùng địa chỉ example.com và dữ liệu tự viết, không giả vờ quét ảnh hoặc sử dụng hồ sơ người thật. Các tên chứng chỉ minh họa chỉ để thử kiểm tra việc đề cập tên, không đại diện yêu cầu ngành đã được thẩm định. Dữ liệu đầu vào/kỳ vọng nằm ở `examples.js`; điểm và trạng thái vẫn được tính bởi `expert-engine.js`, không lấy kết quả đặt sẵn. Kết quả khớp các ca mẫu chỉ thể hiện tính nhất quán với luật hiện tại, không chứng minh độ chính xác trên người thật hoặc chất lượng OCR.
-
 ## Các luật mới để trình bày và mở rộng
 
 - **JOB-Mn:** kỹ năng bắt buộc theo yêu cầu HR; khớp ít nhất một lựa chọn trong nhóm thì ghi bằng chứng. Thiếu bằng chứng tạo câu hỏi xác minh và yêu cầu HR rà soát.
@@ -61,7 +49,7 @@ Mẫu dùng địa chỉ example.com và dữ liệu tự viết, không giả v
 
 Đây là các tính năng mở rộng hợp lý của hệ chuyên gia. Chưa thể gọi chúng là tiêu chí bắt buộc của giảng viên khi chưa có tài liệu yêu cầu gốc.
 
-Nút **Nạp ví dụ** dùng hồ sơ tự viết có nhãn rõ, không giả vờ quét tệp. Bản mẫu cũng phải được xác nhận. Trong **Ngân hàng câu hỏi**, HR chọn vị trí, thêm, sửa hoặc xóa câu hỏi và dùng **Chọn 3 câu** để gán câu cho ba phần chấm. Bộ câu hỏi lưu trên trình duyệt. Khi xác nhận hồ sơ, hệ thống chốt nội dung cho lượt đó. Xóa câu đang chọn cần chọn một câu thay thế.
+Trong **Ngân hàng câu hỏi**, HR chọn vị trí, thêm, sửa hoặc xóa câu hỏi và dùng **Chọn 3 câu** để gán câu cho ba phần chấm. Bộ câu hỏi lưu trên trình duyệt. Khi xác nhận hồ sơ, hệ thống chốt nội dung cho lượt đó. Xóa câu đang chọn cần chọn một câu thay thế.
 
 ## Kiến trúc để giải thích với giảng viên
 
@@ -118,7 +106,7 @@ Thang điểm đạt được cả 0 và 100. Từ 75: có bằng chứng tốt 
 node --test tests/*.test.js
 ```
 
-112 kiểm thử bao gồm 4 kiểm thử cho lịch sử và ngân hàng câu hỏi, cùng 66 tổ hợp ví dụ so với kỳ vọng đặt sẵn, 4 luồng UI mẫu/chỉnh dữ liệu và 38 kiểm thử về điểm 0/100 và mức giữa, ranh giới từ, phủ định, 11 nghề, tiếp viên hàng không, nghề chưa rõ/trái nghề, tên/tuổi/kinh nghiệm, bằng chứng nguồn; cùng các luồng UI giả lập, mở câu hỏi, xác nhận HR, đổi nghề/tệp, PDF hỗn hợp, giới hạn tệp, cấu hình tiêu chí bắt buộc/ưu tiên/chứng chỉ, thay đổi ngưỡng kinh nghiệm, các lựa chọn tương đương, hồ sơ nhập tay và phiên bản yêu cầu. Kiểm thử dùng dữ liệu tổng hợp; kiểm thử PDF/OCR điều phối dùng đối tượng giả lập, không đo độ chính xác OCR thực tế.
+Bộ kiểm thử gồm các tình huống đối chiếu theo nghề, nhập tay, thay đổi yêu cầu, phỏng vấn và lịch sử. Kiểm thử dùng dữ liệu tổng hợp; kiểm thử PDF/OCR điều phối dùng đối tượng giả lập, không đo độ chính xác OCR thực tế.
 
 Lần kiểm tra này chưa xác minh được bằng trình duyệt tự động vì môi trường xem thử không truy cập được địa chỉ cục bộ. Trước khi nộp, cần chạy trên Chrome của máy, thử ít nhất một ảnh rõ, một ảnh mờ, một PDF có chữ và một PDF scan; kiểm tra cả font, worker CDN và bản chép. Chưa có tập CV gán nhãn bởi HR để công bố độ chính xác.
 

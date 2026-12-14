@@ -3,57 +3,46 @@ const K=window.TalentKnowledge,E=window.TalentExpert,$=id=>document.getElementBy
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let confirmedText='',sourceName='',profile=null,currentFit=null,scanId=0,pending=null;
 let entryMode='file',jobDraft=false,appliedJob=null;
-const jobsByRole={};
-const X=window.TalentExamples;
-let activeExample=null;
+const jobPrefix = 'talentlens.requirements.v1.';
+let loadedJobRecord = null;
+const criterionFields = {jobMust:'must', jobPreferred:'preferred', jobCertificates:'certificates', jobOther:'other'};
 let interviewQuestions = [];
 const manualFields=['manualName','manualExperience','manualRole','manualSkills','manualCertificates','manualAchievements','manualContact'];
-const jobFields=['jobTitle','jobExperience','jobMust','jobPreferred','jobCertificates'];
+const jobFields=['jobTitle','jobExperience',...Object.keys(criterionFields)];
 const selectedRole=()=> $('targetRole').value;
 $('targetRole').innerHTML=Object.entries(K.roles).map(([id,r])=>`<option value="${id}">${esc(r.label)}</option>`).join('');
 const manualKeys=['name','experience','role','skills','certificates','achievements','contact'];
 const readManualInputs=()=>Object.fromEntries(manualKeys.map((key,i)=>[key,String($(manualFields[i]).value).trim()]));
 function comparableJob(job){const {revision,...rest}=E.normalizeJob(job);return rest}
-function originalExampleInputs(){
-  return activeExample&&!jobDraft&&selectedRole()===activeExample.role&&JSON.stringify(readManualInputs())===JSON.stringify(Object.fromEntries(manualKeys.map(k=>[k,String(activeExample.profile[k]).trim()])))&&JSON.stringify(comparableJob(appliedJob))===JSON.stringify(comparableJob(activeExample.job));
-}
-function exampleValue(value){
-  if(typeof value==='boolean')return value?'Có':'Không';
-  return K.roles[value]?.label||({met:'Có bằng chứng',unknown:'Cần xác minh',below:'Thấp hơn ngưỡng',supported:'Có căn cứ phù hợp',mismatch:'Trái nghề',insufficient:'Chưa đủ căn cứ'}[value])||'Chưa xác định';
-}
-function renderExampleChecks(report=null){
-  if(!activeExample)return;
-  $('exampleCheck').classList.remove('hidden');
-  const original=originalExampleInputs(),ready=!!currentFit&&!jobDraft;
-  const actual=ready?{role:currentFit.detected.id,fit:currentFit.status,review:!!requiresReview(),...Object.fromEntries(currentFit.comparison.rows.map(row=>[row.id,row.status]))}:null;
-  let matched=0;
-  $('exampleChecksBody').innerHTML=activeExample.checks.map(check=>{
-    const equal=ready&&actual[check.key]===check.expected;if(equal)matched++;
-    return `<tr><td>${esc(check.label)}</td><td>${esc(exampleValue(check.expected))}</td><td class="${ready?(equal?'example-match':'example-difference'):''}">${ready?esc(exampleValue(actual[check.key]))+(equal?' ✓':' ≠'):'Chưa đối chiếu lại'}</td></tr>`;
-  }).join('');
-  $('exampleStatus').textContent=`${activeExample.label} • ${!ready?'Nhấn Đối chiếu hồ sơ để kiểm tra.':original?`${matched}/${activeExample.checks.length} kết quả khớp kỳ vọng của ca gốc.`:'Dữ liệu đã chỉnh: kỳ vọng gốc chỉ để so sánh; khác biệt có thể là kết quả đúng của thay đổi.'}`;
-  const sameAnswers=matchesExampleQuestions()&&['q1','q2','q3'].every((id,i)=>$(id).value===activeExample.answers[i]);
-  $('exampleScore').textContent=report?(original&&sameAnswers&&activeExample.scenario==='good'?`Điểm kỳ vọng với đúng dữ liệu và câu trả lời mẫu: 100/100. Điểm thực tế: ${report.total}/100.`:`Điểm hiện tại sau chỉnh sửa / câu trả lời: ${report.total}/100. Điểm không phải tỷ lệ chính xác của hệ thống.`):currentFit&&!matchesExampleQuestions()?'HR đã tùy chỉnh bộ câu hỏi. Nhập câu trả lời cho bộ đang hiển thị.':'Muốn thử chấm điểm: mở câu hỏi, nạp câu trả lời minh họa rồi nhấn Phân tích ứng viên.';
-}
-function matchesExampleQuestions() {
-  return interviewQuestions.length === 3 && interviewQuestions.every((text, i) => text === K.roles[selectedRole()].questions[i]);
-}
-function updateExampleAnswersButton(){
-  const show=!!activeExample&&entryMode==='manual'&&selectedRole()===activeExample.role && (!currentFit || matchesExampleQuestions());
-  $('fillExampleAnswers').classList.toggle('hidden',!show);$('exampleAnswersNote').classList.toggle('hidden',!show);
-  $('fillExampleAnswers').disabled=!show||$('q1').disabled;
-}
 function loadJob(){
-  appliedJob=jobsByRole[selectedRole()]||E.normalizeJob({title:K.roles[selectedRole()].label});
+  const role = K.roles[selectedRole()];
+  let saved, warning = '';
+  loadedJobRecord = null;
+  try {
+    loadedJobRecord = window.localStorage.getItem(jobPrefix + selectedRole());
+    if (loadedJobRecord) saved = E.normalizeJob(JSON.parse(loadedJobRecord));
+  } catch {
+    warning = 'Chưa đọc được yêu cầu đã lưu. ';
+  }
+  appliedJob = saved || E.normalizeJob({title:role.label});
   $('jobTitle').value=appliedJob.title;$('jobExperience').value=appliedJob.minExperience;
-  for(const [field,key] of [['jobMust','must'],['jobPreferred','preferred'],['jobCertificates','certificates']])$(field).value=appliedJob[key].map(terms=>terms.join(' | ')).join('\n');
+  const skills = role.groups.flat();
+  const suggestions = {must:skills, preferred:skills, certificates:['IELTS','TOEIC','PMP','MOS'], other:['Làm việc theo ca','Đi công tác','Thuyết trình','Viết báo cáo']};
+  for (const [field,key] of Object.entries(criterionFields)) {
+    $(field).value = appliedJob[key].map(terms => terms.join(' | ')).join('\n');
+    $(field + 'Pick').innerHTML = '<option value="">Chọn gợi ý để thêm…</option>' + suggestions[key].map(term => `<option value="${esc(term)}">${esc(term)}</option>`).join('');
+  }
   $('assessmentJob').textContent = (appliedJob.title || K.roles[selectedRole()].label) + ' · Yêu cầu bản ' + appliedJob.revision;
-  jobDraft=false;$('jobStatus').classList.remove('job-error');$('jobStatus').textContent=`Đang áp dụng bản ${appliedJob.revision} • Tối thiểu ${appliedJob.minExperience} năm • ${appliedJob.must.length} kỹ năng bắt buộc, ${appliedJob.preferred.length} ưu tiên.`;
+  jobDraft=false;
+  $('reloadJob').classList.add('hidden');
+  $('jobStatus').classList.toggle('job-error', Boolean(warning));
+  const source = saved ? 'Đã lưu và áp dụng' : 'Yêu cầu mặc định';
+  $('jobStatus').textContent = warning + source + ` · Bản ${appliedJob.revision} · Tối thiểu ${appliedJob.minExperience} năm.`;
 }
 function requiresReview(){return currentFit&&(currentFit.status!=='supported'||currentFit.comparison?.needsReview)}
 function renderComparison(){
   if(!currentFit?.comparison)return;
-  const c=currentFit.comparison,kind={must:'Bắt buộc',preferred:'Ưu tiên',certificate:'Chứng chỉ cần xác minh',experience:'Kinh nghiệm'};
+  const c=currentFit.comparison,kind={must:'Bắt buộc',preferred:'Ưu tiên',certificate:'Chứng chỉ cần xác minh',experience:'Kinh nghiệm',other:'Yêu cầu bổ sung'};
   $('jobComparison').classList.remove('hidden');$('comparisonTitle').textContent=appliedJob.title||K.roles[selectedRole()].label;
   $('comparisonSummary').textContent=`Yêu cầu bản ${appliedJob.revision} • ${c.met}/${c.total} tiêu chí chính có bằng chứng. ${appliedJob.must.length+appliedJob.preferred.length===0?'Kỹ năng được chấm theo tri thức nghề mặc định. ':''}Đạt ở đây nghĩa là có đề cập; HR vẫn cần kiểm chứng.`;
   $('criteriaBody').innerHTML=c.rows.map(row=>`<tr><td>${esc(row.label)}<span class="criterion-kind">${esc(kind[row.kind])} · ${esc(row.id)}</span></td><td><span class="criterion-status ${row.status}">${row.status==='met'?'Có bằng chứng':row.status==='below'?'Thấp hơn ngưỡng':'Cần xác minh'}</span></td><td>${esc(row.evidence||row.reason)}</td></tr>`).join('');
@@ -69,11 +58,10 @@ function setEntryMode(mode){
 function disableQuestions(){
   ['q1','q2','q3'].forEach(id=>{$(id).disabled=true;$(id).required=false;$(id).value=''});
   $('analyzeBtn').disabled=true;$('resultPanel').classList.add('hidden');
-  $('fillExampleAnswers').disabled=true;
   ['q1Label','q2Label','q3Label'].forEach((id,i)=>$(id).textContent=`Câu hỏi ${i+1}`);
 }
 function resetForUpload(){
-  activeExample=null;$('exampleCheck').classList.add('hidden');$('fillExampleAnswers').classList.add('hidden');$('exampleAnswersNote').classList.add('hidden');$('manualStatus').textContent='';
+  $('manualStatus').textContent='';
   confirmedText='';profile=null;currentFit=null;pending=null;disableQuestions();
   $('ocrReview').classList.add('hidden');$('manualReview').classList.add('hidden');$('allowReview').checked=false;
   $('jobComparison').classList.add('hidden');
@@ -90,7 +78,6 @@ function openQuestions(){
     $('q'+(i+1)).disabled=!enabled;$('q'+(i+1)).required=enabled;
   });
   $('analyzeBtn').disabled=!enabled;
-  updateExampleAnswersButton();
   $('questionContext').textContent=enabled?`${K.roles[selectedRole()].label} • Bộ 3 câu đã chốt cho lần đối chiếu này.`:'Cần HR xác nhận bên trên để mở câu hỏi. Chưa kết luận loại ứng viên.';
 }
 function renderProfile(){
@@ -111,7 +98,6 @@ function confirmTranscript(){
   const gaps=currentFit.comparison.rows.filter(row=>row.kind!=='preferred'&&row.status!=='met').map(row=>row.label+': '+row.reason);
   $('fitReviewReason').textContent=`${currentFit.rule}: ${currentFit.detected.label}. ${gaps.length?gaps.join('; '):'Kiểm tra căn cứ nghề và nhóm kỹ năng còn thiếu.'} HR có thể xác nhận tiếp tục hoặc điều chỉnh vị trí.`;
   openQuestions();$('scanStatus').textContent='Đã xác nhận nội dung. Hồ sơ và câu hỏi được đối chiếu với vị trí HR chọn.';
-  renderExampleChecks();
   $('questionSection').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function showTranscript(text,meta,id){
@@ -189,34 +175,74 @@ function renderReport(result){
   $('questionsList').innerHTML=(result.follow.length?result.follow:['Kiểm chứng bằng bài tập hoặc phỏng vấn chuyên môn.']).map(s=>`<li>${esc(s)}</li>`).join('');
   $('decisionText').textContent=result.decision;$('resultPanel').scrollIntoView({behavior:'smooth',block:'start'});
   recordAssessment(result);
-  renderExampleChecks(result);
 }
 $('cvFile').addEventListener('change',e=>{if(e.target.files[0])upload(e.target.files[0])});
 $('applyOcr').addEventListener('click',confirmTranscript);
 $('ocrText').addEventListener('input',()=>{if(confirmedText){confirmedText='';currentFit=null;disableQuestions();$('manualReview').classList.add('hidden');$('emptyState').innerHTML='<h2>Bản chép đã thay đổi</h2><p>Xác nhận lại để cập nhật hồ sơ và câu hỏi.</p>';$('questionContext').textContent='Nội dung thay đổi: cần xác nhận lại.'}});
-$('targetRole').addEventListener('change',()=>{loadJob();if(confirmedText)confirmTranscript();updateExampleAnswersButton();renderExampleChecks()});
+$('targetRole').addEventListener('change',()=>{loadJob();if(confirmedText)confirmTranscript();});
 $('allowReview').addEventListener('change',()=>{openQuestions();$('resultPanel').classList.add('hidden')});
-['q1','q2','q3'].forEach(id=>$(id).addEventListener('input',()=>{$('resultPanel').classList.add('hidden');renderExampleChecks()}));
+['q1','q2','q3'].forEach(id=>$(id).addEventListener('input',()=>{$('resultPanel').classList.add('hidden')}));
 $('assessmentForm').addEventListener('submit',e=>{e.preventDefault();if(jobDraft||!confirmedText||!currentFit)return;if(requiresReview()&&!$('allowReview').checked)return;const answers=['q1','q2','q3'].map(id=>$(id).value.trim());if(answers.some(a=>!a))return;renderReport(E.evaluate(confirmedText,selectedRole(),answers,appliedJob))});
-$('sampleBtn').addEventListener('click',()=>{
-  setEntryMode('file');$('targetRole').value='developer';loadJob();
-  showTranscript('Họ tên: Trần Minh Anh\nSoftware Developer\n3 years of experience\nEmail: minh.anh@example.com\nJavaScript, React, Node.js, SQL, Git, Docker\nXây dựng API giúp giảm 30% thời gian xử lý.',{name:'CV mẫu giả lập',source:'Dữ liệu mẫu tự viết — không qua OCR',confidence:null,note:'Dùng kiểm tra giao diện và luật.'},scanId);
-  $('fileLabel').textContent='Đang dùng dữ liệu mẫu tự viết';
-});
 $('printBtn').addEventListener('click',()=>window.print());
-jobFields.forEach(id=>$(id).addEventListener('input',()=>{
-  $('assessmentJob').textContent = 'Yêu cầu đã thay đổi. Mở Yêu cầu nhân sự và bấm Áp dụng trước khi tiếp tục.';
-  jobDraft=true;disableQuestions();$('manualReview').classList.add('hidden');$('jobComparison').classList.add('hidden');
-  $('jobStatus').textContent='Có thay đổi chưa áp dụng. Áp dụng yêu cầu để đối chiếu lại; câu trả lời cũ sẽ được xóa.';
-  renderExampleChecks();
-}));
-$('applyJob').addEventListener('click',()=>{
-  try{
-    if($('jobExperience').value==='')throw Error('Nhập kinh nghiệm tối thiểu; nhập 0 nếu không yêu cầu.');
-    appliedJob=E.normalizeJob({title:$('jobTitle').value,minExperience:$('jobExperience').value,must:$('jobMust').value,preferred:$('jobPreferred').value,certificates:$('jobCertificates').value,revision:(jobsByRole[selectedRole()]?.revision||1)+1});
-    jobsByRole[selectedRole()]=appliedJob;loadJob();
-    if(confirmedText)confirmTranscript();
-  }catch(err){$('jobStatus').classList.add('job-error');$('jobStatus').textContent=err.message}
+function markJobDraft(){
+  $('assessmentJob').textContent = 'Có yêu cầu đang chỉnh. Xác nhận trong mục Yêu cầu nhân sự để tiếp tục.';
+  jobDraft=true;
+  for (const id of ['q1','q2','q3','analyzeBtn']) $(id).disabled = true;
+  $('reloadJob').classList.remove('hidden');
+  $('jobStatus').classList.remove('job-error');
+  $('jobStatus').textContent='Bản nháp. Xác nhận để lưu và đối chiếu lại hồ sơ theo yêu cầu mới.';
+}
+jobFields.forEach(id => $(id).addEventListener('input',markJobDraft));
+for (const field of Object.keys(criterionFields)) {
+  const picker = $(field + 'Pick');
+  picker.addEventListener('change', () => {
+    const term = picker.value;
+    picker.value = '';
+    const input = $(field);
+    if (!term || E.parseCriteria(input.value).some(group => group.some(value => E.normalize(value) === E.normalize(term)))) return;
+    input.value = [input.value.trim(),term].filter(Boolean).join('\n');
+    markJobDraft();
+  });
+}
+function reloadAppliedJob(){
+  const previous = appliedJob;
+  loadJob();
+  if (confirmedText && JSON.stringify(previous) !== JSON.stringify(appliedJob)) confirmTranscript();
+  else if (currentFit) openQuestions();
+}
+$('reloadJob').addEventListener('click',reloadAppliedJob);
+$('applyJob').addEventListener('click',async () => {
+  const role = selectedRole(), key = jobPrefix + role;
+  if ($('applyJob').disabled) return;
+  $('applyJob').disabled = true;
+  try {
+    const save = () => {
+      if (selectedRole() !== role) return;
+      if ($('jobExperience').value === '') throw Error('Nhập kinh nghiệm tối thiểu; nhập 0 nếu không yêu cầu.');
+      const criteria = Object.fromEntries(Object.entries(criterionFields).map(([id,kind]) => [kind,$(id).value]));
+      const job = E.normalizeJob({...criteria,title:$('jobTitle').value,minExperience:$('jobExperience').value,revision:appliedJob.revision + 1});
+      const changed = JSON.stringify(comparableJob(job)) !== JSON.stringify(comparableJob(appliedJob));
+      let saved;
+      try { saved = window.localStorage.getItem(key); }
+      catch { throw Error('Trình duyệt chưa cho phép lưu yêu cầu. Bản nháp vẫn ở đây.'); }
+      if (saved !== loadedJobRecord) {
+        $('reloadJob').classList.remove('hidden');
+        throw Error('Một tab khác đã cập nhật vị trí này. Hãy nạp lại yêu cầu đã lưu trước khi chỉnh tiếp.');
+      }
+      if (changed || !saved) {
+        try { window.localStorage.setItem(key,JSON.stringify(job)); }
+        catch { throw Error('Chưa lưu được yêu cầu. Kiểm tra dung lượng hoặc quyền lưu trữ của trình duyệt.'); }
+      }
+      reloadAppliedJob();
+    };
+    if (window.navigator?.locks) await window.navigator.locks.request(key,save);
+    else save();
+  } catch (err) {
+    $('jobStatus').classList.add('job-error');
+    $('jobStatus').textContent = err.message;
+  } finally {
+    $('applyJob').disabled = false;
+  }
 });
 $('fileMode').addEventListener('click',()=>{if(entryMode!=='file')setEntryMode('file')});
 $('manualMode').addEventListener('click',()=>{if(entryMode!=='manual')setEntryMode('manual')});
@@ -224,30 +250,12 @@ $('applyManual').addEventListener('click',()=>{
   try{
     if(jobDraft)throw Error('Áp dụng yêu cầu tuyển dụng trước khi tạo hồ sơ.');
     const text=E.buildManualProfile(readManualInputs());
-    pending={name:'Hồ sơ HR nhập tay',source:activeExample?'Dữ liệu giả lập nhập tay (có thể đã chỉnh)':'HR nhập thông tin thủ công'};$('ocrText').value=text;confirmTranscript();$('manualStatus').textContent='Đã đối chiếu hồ sơ nhập tay với yêu cầu đang áp dụng.';
+    pending={name:'Hồ sơ HR nhập tay',source:'HR nhập thông tin thủ công'};$('ocrText').value=text;confirmTranscript();$('manualStatus').textContent='Đã đối chiếu hồ sơ nhập tay với yêu cầu đang áp dụng.';
   }catch(err){$('manualStatus').textContent=err.message}
 });
 manualFields.forEach(id=>$(id).addEventListener('input',()=>{
   if(entryMode==='manual'&&confirmedText){confirmedText='';currentFit=null;disableQuestions();$('jobComparison').classList.add('hidden');$('manualReview').classList.add('hidden');$('emptyState').innerHTML='<h2>Hồ sơ nhập tay đã thay đổi</h2><p>Nhấn Đối chiếu hồ sơ để cập nhật.</p>';$('manualStatus').textContent='Cần đối chiếu lại thông tin đã chỉnh.'}
-  renderExampleChecks();
 }));
-$('exampleScenario').innerHTML=Object.entries(X.scenarios).map(([key,value])=>`<option value="${key}">${esc(value.label)}</option>`).join('');
-$('exampleScenario').value='good';
-function showExampleDescription(){ $('exampleDescription').textContent=X.scenarios[$('exampleScenario').value].note+' Đây là kỳ vọng kiểm thử luật, không phải phép đo độ chính xác trên CV thật.' }
-$('exampleScenario').addEventListener('change',showExampleDescription);
-$('loadManualExample').addEventListener('click',()=>{
-  const ex=X.makeExample(selectedRole(),$('exampleScenario').value);
-  setEntryMode('manual');
-  jobsByRole[selectedRole()]=E.normalizeJob({...ex.job,revision:(jobsByRole[selectedRole()]?.revision||1)+1});loadJob();
-  manualFields.forEach((id,i)=>$(id).value=ex.profile[manualKeys[i]]);
-  activeExample=ex;renderExampleChecks();updateExampleAnswersButton();
-  $('manualStatus').textContent='Đã nạp yêu cầu và hồ sơ giả lập. Có thể sửa các ô rồi nhấn Đối chiếu hồ sơ & mở câu hỏi.';
-});
-$('fillExampleAnswers').addEventListener('click',()=>{
-  if(!activeExample||$('q1').disabled||selectedRole()!==activeExample.role||!matchesExampleQuestions())return;
-  ['q1','q2','q3'].forEach((id,i)=>$(id).value=activeExample.answers[i]);$('resultPanel').classList.add('hidden');renderExampleChecks();
-});
-showExampleDescription();
 loadJob();manualFields.forEach(id=>$(id).disabled=true);
 
 const recordPrefix = 'talentlens.assessment.v1.';
@@ -260,8 +268,7 @@ function recordAssessment(result) {
     name: result.profile.name || 'Chưa rõ họ tên',
     role: selectedRole(),
     title: appliedJob.title || result.fit.r.label,
-    score: result.total,
-    sample: Boolean(activeExample || pending?.name === 'CV mẫu giả lập')
+    score: result.total
   };
   const key = recordPrefix + crypto.randomUUID();
   try {
@@ -465,6 +472,13 @@ document.addEventListener('DOMContentLoaded', () => {
   $('historyRole').addEventListener('change', refreshHistory);
   window.addEventListener('hashchange', showDashboardPage);
   window.addEventListener('storage', event => {
+    if (!event.key || event.key === jobPrefix + selectedRole()) {
+      if (!jobDraft) reloadAppliedJob();
+      else {
+        $('reloadJob').classList.remove('hidden');
+        $('jobStatus').textContent = 'Yêu cầu đã lưu vừa thay đổi ở tab khác. Nạp lại để xem bản mới.';
+      }
+    }
     if (!event.key || event.key.startsWith(recordPrefix)) refreshHistory();
     if (!event.key || event.key.startsWith(bankPrefix)) { updateQuestionCount(); renderBank(); }
   });

@@ -1,6 +1,6 @@
 // Máy chủ xem trước chỉ lắng nghe trên máy này, không công bố ra Internet.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const files=new Set(['index.html','style.css','enhancements.css','mismatch.css','ocr-review.css','font-fix.css','hr-workspace.css','knowledge.js','expert-engine.js','examples.js','app.js']);
+const files=new Set(['index.html','style.css','enhancements.css','mismatch.css','ocr-review.css','font-fix.css','hr-workspace.css','knowledge.js','expert-engine.js','app.js']);
 http.createServer((req,res)=>{
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return}
   let name;try{name=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname).replace(/^\//,'')||'index.html'}catch{res.writeHead(400);res.end();return}
