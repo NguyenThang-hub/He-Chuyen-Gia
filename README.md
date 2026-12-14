@@ -17,7 +17,7 @@ Mở `http://127.0.0.1:8765` trên máy vừa chạy lệnh. Máy chủ chỉ l�
 3. Kiểm tra bản chép, sửa lỗi đọc nếu có, nhấn **Xác nhận nội dung và mở bộ câu hỏi**.
 4. Xem bảng hồ sơ: tên khi có nhãn rõ trong CV, liên hệ, kinh nghiệm tự khai, nghề nhận diện, kỹ năng khớp và nhóm cần kiểm chứng.
 5. Nếu nghề không khớp hoặc thiếu thông tin, HR đọc căn cứ rồi xác nhận tiếp tục hoặc đổi vị trí. Hệ thống không tự loại ứng viên.
-6. Ứng viên trả lời ba câu HR đã chọn theo vị trí: chuyên môn, trách nhiệm, phối hợp.
+6. Ứng viên trả lời ba câu cố định theo vị trí: chuyên môn, trách nhiệm, phối hợp.
 7. Xem điểm, công thức, mở **Luật và bằng chứng đối chiếu**; có thể in báo cáo.
 
 ## Cấu hình yêu cầu tuyển dụng và nhập hồ sơ tay
@@ -26,7 +26,7 @@ HR có thể cấu hình tên đợt tuyển, kinh nghiệm tối thiểu, kỹ 
 
 Mỗi nhóm có danh sách gợi ý và ô nhập nhiều dòng. HR cũng có thể thêm yêu cầu bổ sung như làm việc theo ca. Luật JOB-X tìm bằng chứng theo cụm từ và yêu cầu HR xác minh nếu còn thiếu. Nút **Xác nhận, lưu và áp dụng** lưu riêng từng vị trí trên trình duyệt và đối chiếu lại hồ sơ đã xác nhận khi đổi bộ yêu cầu. Các lần mở sau dùng lại bản đã lưu.
 
-Luồng nhập tay gồm họ tên, chức danh gần nhất, kinh nghiệm, kỹ năng, chứng chỉ, thành tựu và liên hệ. Họ tên/kỹ năng cần có; các trường khác có thể bỏ trống nếu chưa biết. Ô kinh nghiệm trống khác với 0 năm. Dữ liệu HR nhập tay được ghi nguồn rõ ràng, không giả vờ OCR và không tự điền kỹ năng/chức danh từ yêu cầu tuyển. Hồ sơ nhập tay và CV đều đi qua cùng bộ luật và ba câu hỏi HR đã chọn.
+Luồng nhập tay gồm họ tên, chức danh gần nhất, kinh nghiệm, kỹ năng, chứng chỉ, thành tựu và liên hệ. Họ tên/kỹ năng cần có; các trường khác có thể bỏ trống nếu chưa biết. Ô kinh nghiệm trống khác với 0 năm. Dữ liệu HR nhập tay được ghi nguồn rõ ràng, không giả vờ OCR và không tự điền kỹ năng/chức danh từ yêu cầu tuyển. Hồ sơ nhập tay và CV đều đi qua cùng bộ luật và ba câu hỏi cố định theo vị trí.
 
 Sau xác nhận hồ sơ, bảng **Đối chiếu yêu cầu HR** hiện trước điểm số:
 
@@ -49,7 +49,7 @@ Chứng chỉ mới kiểm tra việc đề cập tên, chưa xác minh hiệu l
 
 Đây là các tính năng mở rộng hợp lý của hệ chuyên gia. Chưa thể gọi chúng là tiêu chí bắt buộc của giảng viên khi chưa có tài liệu yêu cầu gốc.
 
-Trong **Ngân hàng câu hỏi**, HR chọn vị trí, thêm, sửa hoặc xóa câu hỏi và dùng **Chọn 3 câu** để gán câu cho ba phần chấm. Bộ câu hỏi lưu trên trình duyệt. Khi xác nhận hồ sơ, hệ thống chốt nội dung cho lượt đó. Xóa câu đang chọn cần chọn một câu thay thế.
+Trong **Ngân hàng câu hỏi**, chọn vị trí để xem ba câu cố định cùng các tiêu chí dùng để đánh giá. Các bộ tùy chỉnh của bản cũ không còn tham gia phỏng vấn.
 
 ## Kiến trúc để giải thích với giảng viên
 
@@ -57,7 +57,7 @@ Trong **Ngân hàng câu hỏi**, HR chọn vị trí, thêm, sửa hoặc xóa 
 
 | Thành phần | Tệp / trách nhiệm |
 |---|---|
-| Cơ sở tri thức | `knowledge.js`: 11 nghề, chức danh Việt/Anh, nhóm kỹ năng, 110 câu hỏi riêng và tiêu chí chấm |
+| Cơ sở tri thức | `knowledge.js`: 11 nghề, chức danh Việt/Anh, nhóm kỹ năng, 33 câu hỏi và tiêu chí chấm |
 | Sự kiện đầu vào | Văn bản CV đã xác nhận, vị trí tuyển, ba câu trả lời |
 | Bộ suy luận luật | `expert-engine.js`: nhận diện, đối chiếu và áp điều kiện IF–THEN; hàm thuần, kiểm thử độc lập |
 | Giải thích | Mã luật FIT/CV/T/R/B, kết quả điều kiện và đoạn văn nguồn |
@@ -87,7 +87,7 @@ Mỗi thành phần đều về 0–100 trước khi nhân trọng số:
 | CV-01: nhóm kỹ năng | 40 | Mặc định mỗi nhóm 10 điểm, tối đa 4 nhóm. Nếu HR cấu hình: bắt buộc 30 + ưu tiên 10, tính theo tỷ lệ tiêu chí có bằng chứng; nếu chỉ có một loại thì loại đó dùng đủ 40 điểm |
 | CV-02: kinh nghiệm nêu rõ | 20 | Tỷ lệ số năm / ngưỡng HR × 20, tối đa 20; chưa rõ thì 0 và hỏi thêm. Nếu HR không yêu cầu kinh nghiệm, cấp đủ 20 điểm |
 | CV-03: thành tựu | 20 | Có hành động và số liệu cùng dòng, ví dụ “Giảm 30% thời gian xử lý” |
-| T-01 đến T-05: câu chuyên môn | 20 | Điểm câu 1 trên 100 × 20%; nếu thiếu thuật ngữ nghề thì giới hạn câu này 50/100 |
+| Câu chuyên môn | 20 | Với Lập trình viên, ba luật API-01 đến API-03 tìm bằng chứng khoanh vùng, xử lý và xác minh sau sửa. Mỗi tiêu chí chiếm một phần ba điểm câu. Các nghề còn lại dùng T-01 đến T-05. |
 
 Câu 2 đánh giá bốn nhóm bằng chứng (mỗi nhóm 25): nhận trách nhiệm, thông báo, phương án khắc phục, theo dõi/phòng ngừa. Câu 3: lắng nghe, trao đổi tôn trọng, dùng bằng chứng, phối hợp/thống nhất. Câu dưới 15 từ bị giới hạn 25 điểm vì thiếu ngữ cảnh. Dữ liệu thiếu tương ứng thiếu bằng chứng, không khẳng định ứng viên thiếu năng lực hoặc có tính cách xấu.
 

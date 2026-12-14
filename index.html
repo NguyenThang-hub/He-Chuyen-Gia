@@ -108,6 +108,7 @@
         </div>
         <p id="scoreFormula" class="ocr-meta"></p>
         <p class="profile-note">Điểm là mức đáp ứng bằng chứng theo luật minh họa, không phải xác suất thành công hoặc kết luận tính cách. HR xác minh bằng phỏng vấn.</p>
+        <section id="apiReview" class="explain" hidden><h3>Phân tích câu trả lời về lỗi API</h3><p id="apiSummary"></p><ol id="apiCriteria"></ol></section>
         <details class="explain"><summary>Luật và bằng chứng đối chiếu</summary><ul id="rulesList"></ul></details>
         <section class="explain"><h3>Điểm HR nên hỏi thêm</h3><ul id="questionsList"></ul></section>
         <div class="decision"><span>Khuyến nghị</span><strong id="decisionText">—</strong></div>
@@ -117,21 +118,11 @@
 
     </section>
     <section data-page="cau-hoi" hidden>
-      <div class="page-heading"><h1>Ngân hàng câu hỏi</h1><p>Quản lý câu hỏi và chọn bộ phỏng vấn cho từng vị trí.</p></div>
+      <div class="page-heading"><h1>Ngân hàng câu hỏi</h1><p>Xem ba câu phỏng vấn và tiêu chí đánh giá theo vị trí.</p></div>
       <section class="dashboard-panel">
         <label class="role-filter">Nhóm vị trí<select id="bankRole"></select></label>
         <div id="questionBank"></div>
-        <p id="bankStatus" role="status"></p>
       </section>
-      <dialog id="bankDialog" aria-labelledby="bankDialogTitle">
-        <form id="bankForm">
-          <h2 id="bankDialogTitle"></h2>
-          <p id="bankDialogHelp"></p>
-          <div id="bankDialogFields"></div>
-          <p id="bankError" role="alert"></p>
-          <div class="bank-actions"><button type="button" id="cancelBank" class="outline-button">Hủy</button><button type="submit" id="saveBank" class="bank-primary">Lưu</button></div>
-        </form>
-      </dialog>
     </section>
     <section data-page="lich-su" hidden>
       <div class="page-heading"><h1>Lịch sử tuyển dụng</h1><p>Các lần phân tích đã hoàn tất trên trình duyệt này, theo thứ tự mới nhất.</p></div>

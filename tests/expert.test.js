@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const E=require('../expert-engine');
 const K=require('../knowledge');
 const answers=[
- 'Tôi phân tích dữ liệu và kiểm tra log API, truy vấn SQL để xác định nguyên nhân. Sau đó đề xuất phương án kiểm thử, ưu tiên theo rủi ro, theo dõi kết quả và so sánh với trước khi sửa.',
+ 'Tôi kiểm tra log API theo mã yêu cầu. Nếu bản mới gây lỗi, tôi quay lại phiên bản ổn định. Sau khi sửa, tôi chạy lại ca lỗi và theo dõi tỷ lệ lỗi.',
  'Tôi nhận trách nhiệm về lỗi của tôi và thông báo ngay với người phụ trách. Tôi lập kế hoạch khắc phục, cập nhật tiến độ, theo dõi kết quả và thêm checklist để phòng ngừa.',
  'Tôi lắng nghe quan điểm của đồng nghiệp và trao đổi tôn trọng. Chúng tôi dùng dữ liệu, so sánh bằng chứng, phối hợp phân công và thống nhất giải pháp chung để thực hiện.'
 ];
@@ -31,7 +31,7 @@ test('Không ép nghề mặc định; trả lại trạng thái mơ hồ khi ng
 for(const [id,r] of Object.entries(K.roles)){
  test('Nhận diện chức danh và ngân hàng riêng: '+r.label,()=>{
    assert.equal(E.detectRole(r.titles[0]).id,id);
-   assert.equal(r.questions.length,10);assert.equal(new Set(r.questions).size,10);
+   assert.equal(r.questions.length,3);assert.equal(new Set(r.questions).size,3);
    assert.equal(E.matchTarget(r.titles[0],id).status,'supported');
  });
 }
@@ -57,4 +57,18 @@ test('Báo cáo có mã luật và nguyên văn bằng chứng',()=>{
  const x=E.evaluate(cv,'developer',answers);
  assert.ok(x.rules.some(r=>r.id==='FIT-01'));assert.ok(x.rules.find(r=>r.id==='R-01').evidence.includes('Tôi nhận trách nhiệm'));
  assert.ok(x.rules.find(r=>r.id==='CV-03').evidence.includes('Giảm 30%'));
+});
+
+test('Câu API trích bằng chứng và chỉ hỏi thêm cho các tiêu chí còn thiếu',()=>{
+  const answer='Em xem log theo mã yêu cầu để tìm những lần API bị lỗi.';
+  const report=E.evaluate(cv,'developer',[answer,'','']);
+  const [scope,repair,verify]=report.technical.rows;
+  assert.equal(scope.id,'API-01');assert.equal(scope.evidence,answer);assert.equal(scope.followUp,null);
+  for (const row of [repair,verify]) {
+    assert.equal(row.passed,false);assert.equal(row.evidence,null);assert.ok(row.followUp.endsWith('?'));
+  }
+  const vague='Em phân tích dữ liệu, đề xuất phương án, rồi theo dõi kết quả theo mức độ ưu tiên.';
+  assert.equal(E.evaluate(cv,'developer',[vague,'','']).technical.score,0);
+  assert.equal(E.evaluate(cv,'developer',['Em không xem log và chưa chạy lại ca lỗi.','','']).technical.score,0);
+  assert.ok(!E.evaluate(cv,'data',[answer,'','']).technical.rows.some(row=>row.id.startsWith('API-')));
 });

@@ -6,7 +6,6 @@ let entryMode='file',jobDraft=false,appliedJob=null;
 const jobPrefix = 'talentlens.requirements.v1.';
 let loadedJobRecord = null;
 const criterionFields = {jobMust:'must', jobPreferred:'preferred', jobCertificates:'certificates', jobOther:'other'};
-let interviewQuestions = [];
 const manualFields=['manualName','manualExperience','manualRole','manualSkills','manualCertificates','manualAchievements','manualContact'];
 const jobFields=['jobTitle','jobExperience',...Object.keys(criterionFields)];
 const selectedRole=()=> $('targetRole').value;
@@ -73,7 +72,7 @@ function openQuestions(){
   if(!currentFit)return;
   const enabled=!jobDraft&&(!requiresReview()||$('allowReview').checked);
   const kinds=['Chuyên môn','Trách nhiệm trong công việc','Phối hợp với đồng nghiệp'];
-  interviewQuestions.forEach((q,i)=>{
+  K.roles[selectedRole()].questions.forEach((q,i)=>{
     $('q'+(i+1)+'Label').textContent=`${i+1}. ${kinds[i]} — ${q}`;
     $('q'+(i+1)).disabled=!enabled;$('q'+(i+1)).required=enabled;
   });
@@ -91,7 +90,6 @@ function confirmTranscript(){
   if(jobDraft){$('jobStatus').textContent='Hãy áp dụng yêu cầu đã chỉnh trước khi đối chiếu hồ sơ.';return}
   const text=$('ocrText').value.trim();
   if(text.length<20){$('ocrMeta').textContent='Nội dung quá ngắn. Hãy kiểm tra hoặc tải tài liệu rõ hơn.';return}
-  interviewQuestions = pickedQuestions(readBank(selectedRole()));
   confirmedText=text;sourceName=pending?.name||'Hồ sơ đã xác nhận';currentFit=E.matchTarget(text,selectedRole(),appliedJob);profile=E.extractProfile(text);
   disableQuestions();$('allowReview').checked=false;renderProfile();renderComparison();
   $('manualReview').classList.toggle('hidden',!requiresReview());
@@ -171,6 +169,14 @@ function renderReport(result){
   $('verdict').textContent=result.verdict;$('verdictText').textContent='Mức đáp ứng bằng chứng trong CV và ba câu trả lời đã xác nhận.';
   [['cv',result.cv],['responsibility',result.responsibility.score],['behavior',result.collaboration.score]].forEach(([prefix,value])=>{$(prefix+'Score').textContent=value+'/100';$(prefix+'Bar').style.width=value+'%'});
   $('scoreFormula').textContent=result.formula;
+  const apiPanel = $('apiReview');
+  apiPanel.hidden = !result.fit.r.technicalRubric;
+  if (!apiPanel.hidden) {
+    const rows = result.technical.rows;
+    $('apiSummary').textContent = `${rows.filter(row => row.passed).length}/${rows.length} tiêu chí có bằng chứng trong câu trả lời.`;
+    $('apiCriteria').innerHTML = rows.map(row => `<li><strong>${esc(row.label)}</strong>
+      ${row.passed ? `<blockquote>${esc(row.evidence)}</blockquote>` : `<p>Chưa thấy bằng chứng. <b>HR hỏi thêm:</b> ${esc(row.followUp)}</p>`}</li>`).join('');
+  }
   $('rulesList').innerHTML=result.rules.map(r=>`<li><b>${esc(r.id)}</b> — ${esc(r.label)}${r.evidence?`<blockquote>${esc(r.evidence)}</blockquote>`:''}</li>`).join('');
   $('questionsList').innerHTML=(result.follow.length?result.follow:['Kiểm chứng bằng bài tập hoặc phỏng vấn chuyên môn.']).map(s=>`<li>${esc(s)}</li>`).join('');
   $('decisionText').textContent=result.decision;$('resultPanel').scrollIntoView({behavior:'smooth',block:'start'});
@@ -315,127 +321,14 @@ function refreshHistory() {
   $('historyRecords').innerHTML = historyTable(records.filter(row => !role || row.role === role), Boolean(role));
 }
 
-const bankPrefix = 'talentlens.bank.v1.';
-let bankEdit = null;
-
-function readBank(role) {
-  const defaults = K.roles[role].questions.map((text, i) => ({id: `q${i + 1}`, text}));
-  const initial = {items: defaults, picks: ['q1','q2','q3'], version: 0};
-  try {
-    const saved = window.localStorage?.getItem(bankPrefix + role);
-    return saved ? JSON.parse(saved) : initial;
-  } catch {
-    return initial;
-  }
-}
-
-function pickedQuestions(bank) {
-  return bank.picks.map(id => bank.items.find(item => item.id === id).text);
-}
-
-function updateQuestionCount() {
-  $('questionTotal').textContent = Object.keys(K.roles).reduce((total, role) => total + readBank(role).items.length, 0);
-}
-
 function renderBank() {
-  const bank = readBank($('bankRole').value);
-  const picks = pickedQuestions(bank).map((text,i) =>
-    `<li><div><small>${questionKinds[i]}</small>${esc(text)}</div></li>`).join('');
-  const rows = bank.items.map(item => {
-    const slot = bank.picks.indexOf(item.id);
-    return `<li><div>${slot >= 0 ? `<small>Đang chọn · ${questionKinds[slot]}</small>` : ''}${esc(item.text)}</div>
-      <div class="bank-actions"><button type="button" data-action="edit" data-id="${esc(item.id)}">Sửa</button>
-      <button type="button" data-action="delete" data-id="${esc(item.id)}" ${bank.items.length <= 3 ? 'disabled title="Thêm một câu thay thế trước khi xóa"' : ''}>Xóa</button></div></li>`;
-  }).join('');
-  $('questionBank').innerHTML = `<div class="bank-selected"><div class="section-line"><h2>Bộ phỏng vấn đang dùng</h2><button type="button" data-action="select" class="outline-button">Chọn 3 câu</button></div><ol class="bank-list">${picks}</ol></div>
-    <div class="section-line bank-library"><h2>Danh sách câu hỏi (${bank.items.length})</h2><button type="button" data-action="add" class="bank-primary">+ Thêm câu hỏi</button></div>
-    ${bank.items.length === 3 ? '<p>Thêm một câu thay thế để có thể xóa câu trong bộ ba hiện tại.</p>' : ''}<ul class="bank-list bank-rows">${rows}</ul>`;
-}
-
-function bankOptions(items, selected) {
-  return items.map(item => `<option value="${esc(item.id)}"${item.id === selected ? ' selected' : ''}>${esc(item.text)}</option>`).join('');
-}
-
-function openBankEditor(action, id) {
-  const role = $('bankRole').value;
-  const bank = readBank(role);
-  const item = bank.items.find(row => row.id === id);
-  if ((action === 'edit' || action === 'delete') && !item) {
-    renderBank();
-    $('bankStatus').textContent = 'Câu hỏi này vừa được xóa ở tab khác.';
-    return;
-  }
-  bankEdit = {role, action, id, version: bank.version};
-  const title = {add:'Thêm câu hỏi',edit:'Sửa câu hỏi',delete:'Xóa câu hỏi',select:'Chọn 3 câu phỏng vấn'};
-  $('bankDialogTitle').textContent = title[action];
-  $('bankDialogHelp').textContent = K.roles[role].label;
-  $('bankStatus').textContent = '';
-  $('bankError').textContent = '';
-  $('saveBank').textContent = action === 'delete' ? 'Xóa câu hỏi' : 'Lưu';
-  let fields;
-  if (action === 'select') {
-    $('bankDialogHelp').textContent += ' · Chọn một câu khác nhau cho mỗi tiêu chí chấm. Bộ mới áp dụng khi xác nhận hồ sơ.';
-    fields = questionKinds.map((kind,i) => `<label>${i + 1}. ${kind}<select id="pick${i}">${bankOptions(bank.items,bank.picks[i])}</select></label>`).join('');
-  } else if (action === 'delete') {
-    fields = `<p class="delete-preview">${esc(item.text)}</p>`;
-    if (bank.picks.includes(id)) {
-      fields += `<label>Câu thay thế cho phần ${questionKinds[bank.picks.indexOf(id)]}<select required id="replacement"><option value="">Chọn câu thay thế</option>${bankOptions(bank.items.filter(row => !bank.picks.includes(row.id)))}</select></label>`;
-    }
-  } else {
-    fields = `<label>Nội dung câu hỏi<textarea id="bankText" rows="4" required maxlength="2000">${esc(item?.text || '')}</textarea></label>`;
-  }
-  $('bankDialogFields').innerHTML = fields;
-  $('bankDialog').showModal();
-}
-
-function applyBankEdit(bank, edit) {
-  const {action,id,text,picks,replacement} = edit;
-  if (bank.version !== edit.version) throw Error('Ngân hàng vừa thay đổi ở tab khác. Hủy và mở lại để dùng phiên bản mới.');
-  if (action === 'select') {
-    bank.picks = picks;
-  } else if (action === 'delete') {
-    bank.items = bank.items.filter(row => row.id !== id);
-    bank.picks = bank.picks.map(pick => pick === id ? replacement : pick);
-  } else {
-    const clean = text.trim();
-    if (!clean || clean.length > 2000) throw Error('Nhập câu hỏi từ 1 đến 2.000 ký tự.');
-    if (bank.items.some(row => row.id !== id && row.text.toLocaleLowerCase('vi') === clean.toLocaleLowerCase('vi'))) throw Error('Vị trí này đã có câu hỏi trùng nội dung.');
-    if (action === 'add') bank.items.push({id: crypto.randomUUID(), text: clean});
-    else bank.items.find(row => row.id === id).text = clean;
-  }
-  if (bank.picks.length !== 3 || new Set(bank.picks).size !== 3 || !bank.picks.every(pick => bank.items.some(row => row.id === pick))) {
-    throw Error('Bộ phỏng vấn cần đúng 3 câu khác nhau. Hãy chọn lại câu hỏi.');
-  }
-  bank.version++;
-  return bank;
-}
-
-async function saveBankEditor(event) {
-  event.preventDefault();
-  if ($('saveBank').disabled || !bankEdit) return;
-  const edit = {...bankEdit};
-  if (edit.action === 'select') edit.picks = questionKinds.map((_,i) => $('pick' + i).value);
-  if (edit.action === 'add' || edit.action === 'edit') edit.text = $('bankText').value;
-  if (edit.action === 'delete') edit.replacement = $('replacement')?.value;
-  const key = bankPrefix + edit.role;
-  const commit = () => {
-    const bank = applyBankEdit(readBank(edit.role),edit);
-    try { window.localStorage.setItem(key,JSON.stringify(bank)); }
-    catch { throw Error('Chưa lưu được thay đổi. Kiểm tra quyền lưu trữ hoặc dung lượng của trình duyệt.'); }
-  };
-  $('saveBank').disabled = true;
-  try {
-    if (navigator.locks) await navigator.locks.request(key,commit);
-    else commit();
-    $('bankDialog').close();
-    renderBank();
-    updateQuestionCount();
-    $('bankStatus').textContent = 'Đã lưu thay đổi cho ' + K.roles[edit.role].label + '.';
-  } catch (error) {
-    $('bankError').textContent = error.message;
-  } finally {
-    $('saveBank').disabled = false;
-  }
+  const role = K.roles[$('bankRole').value];
+  const rubrics = [role.technicalRubric || K.rubrics.technical, K.rubrics.responsibility, K.rubrics.collaboration];
+  const questions = role.questions.map((question, index) => {
+    const criteria = rubrics[index].map(([,label]) => esc(label)).join(' · ');
+    return `<li><div><small>${questionKinds[index]}</small><strong>${esc(question)}</strong><p>Tiêu chí: ${criteria}</p></div></li>`;
+  });
+  $('questionBank').innerHTML = '<h2>Bộ phỏng vấn đang dùng</h2><ol class="bank-list">' + questions.join('') + '</ol>';
 }
 
 function showDashboardPage() {
@@ -457,18 +350,12 @@ function showDashboardPage() {
 
 document.addEventListener('DOMContentLoaded', () => {
   const roles = Object.values(K.roles);
-  updateQuestionCount();
+  $('questionTotal').textContent = roles.reduce((sum, role) => sum + role.questions.length, 0);
   $('roleTotal').textContent = roles.length;
   $('bankCaption').textContent = 'Câu hỏi cho ' + roles.length + ' nhóm vị trí';
   $('bankRole').innerHTML = $('targetRole').innerHTML;
   $('historyRole').innerHTML = '<option value="">Tất cả vị trí</option>' + $('targetRole').innerHTML;
-  $('bankRole').addEventListener('change', () => { $('bankStatus').textContent = ''; renderBank(); });
-  $('questionBank').addEventListener('click', event => {
-    const button = event.target.closest('button[data-action]');
-    if (button) openBankEditor(button.dataset.action, button.dataset.id);
-  });
-  $('cancelBank').addEventListener('click', () => $('bankDialog').close());
-  $('bankForm').addEventListener('submit', saveBankEditor);
+  $('bankRole').addEventListener('change', renderBank);
   $('historyRole').addEventListener('change', refreshHistory);
   window.addEventListener('hashchange', showDashboardPage);
   window.addEventListener('storage', event => {
@@ -480,7 +367,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
     if (!event.key || event.key.startsWith(recordPrefix)) refreshHistory();
-    if (!event.key || event.key.startsWith(bankPrefix)) { updateQuestionCount(); renderBank(); }
   });
   renderBank();
   showDashboardPage();

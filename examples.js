@@ -1,7 +1,7 @@
 /* Dữ liệu giả lập có kỳ vọng độc lập với bộ suy luận; không phải CV thật. */
 (function(root){
   const bases={
-    developer:['Software Developer','JavaScript','SQL','Docker','AWS Certified','Xây dựng API giúp giảm 30% thời gian xử lý.','Tôi kiểm tra log API và SQL để xác định nguyên nhân lỗi. Tôi ưu tiên xử lý ảnh hưởng lớn, đề xuất kiểm thử bản sửa rồi theo dõi kết quả trước và sau triển khai.'],
+    developer:['Software Developer','JavaScript','SQL','Docker','AWS Certified','Xây dựng API giúp giảm 30% thời gian xử lý.','Tôi kiểm tra log API theo mã yêu cầu và đối chiếu thời điểm triển khai. Nếu bản mới gây lỗi, tôi quay lại phiên bản ổn định. Khi sửa xong tôi chạy lại ca lỗi và theo dõi tỷ lệ lỗi.'],
     data:['Data Analyst','SQL','Power BI','Python','PL-300','Phân tích dữ liệu giúp giảm 20% thời gian làm báo cáo.','Tôi kiểm tra dữ liệu SQL và Power BI để xác định nguồn chênh lệch doanh thu. Tôi ưu tiên đối soát định nghĩa KPI, đề xuất kiểm thử lại phép JOIN và theo dõi kết quả.'],
     marketing:['Marketing Specialist','SEO','Google Ads','GA4','Marketing Certificate','Tối ưu chiến dịch giúp tăng 20% chuyển đổi.','Tôi kiểm tra dữ liệu Google Ads và GA4 để xác định điểm rơi trong phễu. Tôi ưu tiên xử lý tracking, đề xuất thử nghiệm landing page rồi so sánh kết quả chuyển đổi.'],
     sales:['Sales Executive','CRM','Đàm phán','B2B','Sales Training','Cải thiện quy trình giúp tăng 15% doanh số.','Tôi xác định nhu cầu và kiểm tra dữ liệu CRM trước khi đàm phán. Tôi ưu tiên giá trị khách hàng, đề xuất phương án phù hợp rồi theo dõi kết quả và bước tiếp theo.'],

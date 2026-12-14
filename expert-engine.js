@@ -8,7 +8,7 @@
     const hits=[];let m;
     while((m=pattern.exec(source))!==null){
       const start=m.index+m[1].length,before=source.slice(Math.max(0,start-55),start).split(/[.!?;\n]/).pop();
-      if(/(?:khong|chua|not|no|never|without)(?:\s+(?:co|biet|tung|su dung|thanh thao|kinh nghiem|experience|using|know|use|with))*\s*$/.test(before))continue;
+      if(/(?:khong|chua|not|no|never|without)(?:\s+(?:co|can|the|dinh|biet|tung|su dung|thanh thao|kinh nghiem|experience|using|know|use|with))*\s*$/.test(before))continue;
       hits.push({term,start});
     }
     return hits;
@@ -81,18 +81,24 @@
     if(years!==''&&(!Number.isFinite(Number(years))||Number(years)<0||Number(years)>40))throw Error('Kinh nghiệm phải từ 0 đến 40 năm; có thể để trống nếu chưa rõ.');
     return[`Họ tên: ${name}`,input.role?`Chức danh tự khai: ${String(input.role).replace(/[\r\n]+/g,' ')}`:'',years!==''?`Kinh nghiệm: ${Number(years)} năm`:'',`Kỹ năng: ${skills}`,input.certificates?`Chứng chỉ: ${input.certificates}`:'',input.achievements?`Kết quả công việc: ${input.achievements}`:'',input.contact?`Liên hệ: ${input.contact}`:''].filter(Boolean).join('\n');
   }
-  function scoreAnswer(answer,kind){
-    const rows=K.rubrics[kind].map(([id,label,terms])=>{const hits=matches(answer,terms);return{id,label,passed:hits.length>0,evidence:hits.length?excerpt(answer,hits[0]):null}});
+  function scoreAnswer(answer,kind,rubric=K.rubrics[kind]){
+    const sentences=String(answer).split(/\n|(?<=[.!?;])\s+/).map(s=>s.trim());
+    const rows=rubric.map(([id,label,terms,prompt])=>{
+      const evidence=sentences.find(sentence=>terms.some(term=>occurrences(sentence,term).length)) || null;
+      return {id,label,passed:Boolean(evidence),evidence,followUp:evidence ? null : prompt};
+    });
     const words=String(answer).trim().split(/\s+/).filter(Boolean).length;
-    const points=rows.filter(r=>r.passed).length*25;
+    const points=Math.round(100*rows.filter(r=>r.passed).length/rows.length);
     // Câu liệt kê từ khóa ngắn không đủ ngữ cảnh để đạt điểm cao.
     return{score:words<15?Math.min(25,points):points,rows,short:words<15};
   }
   const weightedScore=(cv,responsibility,collaboration)=>Math.round(cv*.50+responsibility*.27+collaboration*.23);
   function evaluate(text,id,answers,requirements){
-    const fit=matchTarget(text,id,requirements),profile=extractProfile(text),technical=scoreAnswer(answers[0]||'','technical'),responsibility=scoreAnswer(answers[1]||'','responsibility'),collaboration=scoreAnswer(answers[2]||'','collaboration');
+    const fit=matchTarget(text,id,requirements),profile=extractProfile(text);
+    const technical=scoreAnswer(answers[0]||'','technical',fit.r.technicalRubric);
+    const responsibility=scoreAnswer(answers[1]||'','responsibility'),collaboration=scoreAnswer(answers[2]||'','collaboration');
     const job=fit.comparison?.job||normalizeJob(),technicalHits=matches(answers[0]||'',fit.r.groups.flat().concat(job.must.flat(),job.preferred.flat()));
-    if(!technicalHits.length)technical.score=Math.min(50,technical.score);
+    if(!fit.r.technicalRubric && !technicalHits.length)technical.score=Math.min(50,technical.score);
     const customRows=fit.comparison?.rows.filter(r=>r.kind==='must'||r.kind==='preferred')||[];
     const requiredRows=customRows.filter(r=>r.kind==='must'),preferredRows=customRows.filter(r=>r.kind==='preferred');
     const proportion=rows=>rows.filter(r=>r.status==='met').length/rows.length;
@@ -103,7 +109,7 @@
       {id:'CV-01',label:`${customRows.length?'Kỹ năng theo yêu cầu HR':'Nhóm kỹ năng mặc định'}: ${skillPoints}/40 điểm`,evidence:customRows.length?customRows.filter(r=>r.status==='met').map(r=>r.label).join(', '):fit.hits.join(', ')},
       {id:'CV-02',label:`Kinh nghiệm được nêu rõ: ${profile.experience===null?'chưa thấy':profile.experience+' năm'}; ngưỡng ${job.minExperience} năm; ${Math.round(experiencePoints*10)/10}/20 điểm`,evidence:profile.experience===null?'':String(text).split('\n').find(l=>/experience|kinh nghiệm/i.test(l))||''},
       {id:'CV-03',label:`Thành tựu có số liệu và hành động: ${achievementPoints}/20 điểm`,evidence:profile.achievements.join(' | ')},
-      {id:'T-05',label:technicalHits.length?'Câu chuyên môn có thuật ngữ liên quan vị trí':'Chưa thấy thuật ngữ theo vị trí; điểm câu chuyên môn giới hạn 50/100',evidence:technicalHits.join(', ')},
+      ...(fit.r.technicalRubric ? [] : [{id:'T-05',label:technicalHits.length?'Câu chuyên môn có thuật ngữ liên quan vị trí':'Chưa thấy thuật ngữ theo vị trí; điểm câu chuyên môn giới hạn 50/100',evidence:technicalHits.join(', ')}]),
       ...[technical,responsibility,collaboration].flatMap(x=>x.rows.map(row=>({id:row.id,label:row.label+': '+(row.passed?'có tín hiệu':'chưa thấy bằng chứng'),evidence:row.evidence||''})))];
     const follow=[];if(profile.experience===null)follow.push('Xác nhận kinh nghiệm theo công việc; hệ thống không suy từ tuổi hoặc ngày tháng.');if(!profile.achievements.length)follow.push('Hỏi một kết quả công việc cụ thể và cách xác minh.');if(fit.missing.length)follow.push('Kiểm chứng nhóm kỹ năng chưa thấy trong CV: '+fit.missing.slice(0,4).join(', '));if([technical,responsibility,collaboration].some(s=>s.short))follow.push('Một số câu trả lời quá ngắn; yêu cầu ví dụ theo bối cảnh – hành động – kết quả.');
     if(fit.comparison){

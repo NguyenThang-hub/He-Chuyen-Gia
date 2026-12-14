@@ -141,56 +141,16 @@ test('Tra cứu câu hỏi theo nghề giữ nguyên vị trí HR đang đánh g
   assert.match(html, /Bộ phỏng vấn đang dùng/);
   assert.equal(session.el.targetRole.value, 'developer');
 });
-function useBankStorage(session, entries = new Map()) {
-  session.run('window').localStorage = {
-    getItem: key => entries.get(key) ?? null,
-    setItem: (key, value) => entries.set(key, value)
-  };
-  return entries;
-}
 
-test('HR quản lý câu hỏi riêng cho từng nghề và giữ đúng ba câu khi xóa', () => {
-  const s = setup(), entries = useBankStorage(s);
-  function save(edit) {
-    s.run('window').change = edit;
-    return s.run(`(() => {
-      const bank = readBank('developer');
-      applyBankEdit(bank, {version: bank.version, ...window.change});
-      window.localStorage.setItem(bankPrefix + 'developer', JSON.stringify(bank));
-      return bank;
-    })()`);
-  }
-  const text = 'Bạn kiểm tra API trước khi bàn giao như thế nào?';
-  let bank = save({action:'add', text});
-  const added = bank.items.at(-1).id;
-  save({action:'edit', id:added, text:text + ' Cho ví dụ.'});
-  bank = save({action:'select', picks:[added,'q2','q3']});
-  assert.throws(() => save({action:'select', picks:[added,added,'q3']}), /3 câu khác nhau/);
-  assert.throws(() => save({action:'delete', id:added}), /3 câu khác nhau/);
-  assert.throws(() => save({action:'edit', id:added, text:'   '}), /Nhập câu hỏi/);
-  assert.throws(() => save({action:'edit', id:added, text, version:0}), /tab khác/);
-  const fresh = setup(); useBankStorage(fresh,entries);
-  assert.equal(fresh.run("pickedQuestions(readBank('developer'))[0]"), text + ' Cho ví dụ.');
-  assert.equal(fresh.run("pickedQuestions(readBank('aviation'))[0]"), K.roles.aviation.questions[0]);
-  bank = save({action:'delete', id:added, replacement:'q4'});
-  assert.ok(!bank.items.some(item => item.id === added));
-  assert.equal(bank.picks[0], 'q4');
-  bank = save({action:'delete', id:'q10'});
-  assert.equal(bank.items.length, 9);
-});
-
-test('Bộ đã chọn được chốt khi xác nhận hồ sơ, kể cả khi quay lại rà soát', () => {
-  const s = setup();
-  useBankStorage(s);
-  s.run("const roleBank = readBank('developer'); roleBank.picks = ['q4','q2','q3']; window.localStorage.setItem(bankPrefix + 'developer', JSON.stringify(roleBank));");
-  loadTranscript(s); s.event('applyOcr','click');
-  assert.ok(s.el.q1Label.textContent.includes(K.roles.developer.questions[3]));
-  s.el.q1.value = 'Câu trả lời đang nhập';
-  s.run("roleBank.picks[0] = 'q5'; window.localStorage.setItem(bankPrefix + 'developer', JSON.stringify(roleBank));");
-  s.event('allowReview','change');
-  assert.equal(s.el.q1.value, 'Câu trả lời đang nhập');
-  assert.ok(s.el.q1Label.textContent.includes(K.roles.developer.questions[3]));
-  s.event('applyOcr','click');
-  assert.equal(s.el.q1.value, '');
-  assert.ok(s.el.q1Label.textContent.includes(K.roles.developer.questions[4]));
+test('Bộ cố định dùng cả trên hồ sơ cũ có ngân hàng tùy chỉnh; báo cáo hiển thị bằng chứng và câu hỏi tiếp',()=>{
+  const records=new Map([['talentlens.bank.v1.developer',JSON.stringify({picks:['q4','q5','q6'],items:[]})]]);
+  const s=setup(records);
+  loadTranscript(s);s.event('applyOcr','click');
+  for (let i=0;i<3;i++) assert.ok(s.el['q'+(i+1)+'Label'].textContent.includes(K.roles.developer.questions[i]));
+  s.el.q1.value='Em xem log theo mã yêu cầu để tìm những lần API bị lỗi.';
+  s.el.q2.value='Tôi thông báo và đề xuất phương án khắc phục.';
+  s.el.q3.value='Tôi trao đổi và thống nhất với đồng đội.';
+  s.event('assessmentForm','submit');
+  assert.equal(s.el.apiReview.hidden,false);assert.match(s.el.apiSummary.textContent,/1\/3/);
+  assert.ok(s.el.apiCriteria.innerHTML.includes(s.el.q1.value));assert.match(s.el.apiCriteria.innerHTML,/HR hỏi thêm/);
 });

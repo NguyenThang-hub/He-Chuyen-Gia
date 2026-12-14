@@ -88,31 +88,12 @@ footer { margin-left: var(--rail); }
 }
 
 
-.bank-selected { padding: 20px; border: 1px solid #c8dfcf; border-radius: 12px; background: #f2f8f1; }
 .job-groups { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
 .job-groups fieldset { min-width: 0; margin: 0; padding: 10px 14px 14px; border: 1px solid var(--line); border-radius: 10px; background: white; }
 .job-groups legend { padding: 0 5px; font-weight: 650; }
 .job-groups textarea { font-weight: 400; }
 #reloadJob { margin: 8px 12px; }
 @media (max-width: 680px) { .job-groups { grid-template-columns: 1fr; } }
-.bank-library { margin: 30px 0 8px; }
-.bank-rows li { align-items: center; justify-content: space-between; }
-.bank-list li > div:first-child, .delete-preview { overflow-wrap: anywhere; }
-.bank-actions { display: flex; align-items: center; flex-shrink: 0; gap: 8px; }
-.bank-primary, .bank-actions button, .bank-selected button { border-radius: 7px; padding: 8px 12px; cursor: pointer; font-weight: 650; }
-.bank-actions button { background: white; border: 1px solid var(--line); color: var(--dark); }
-.bank-actions [data-action="delete"] { color: #993b2e; }
-.bank-primary, .bank-actions .bank-primary { background: var(--dark); color: white; border: 1px solid var(--dark); }
-#bankDialog { width: min(530px, calc(100% - 28px)); max-height: 90vh; overflow: auto; border: 1px solid var(--line); border-radius: 16px; padding: 24px; color: var(--ink); box-shadow: 0 18px 72px #163f3429; }
-#bankDialog::backdrop { background: #183b3466; }
-#bankDialog h2 { margin: 0; }
-#bankDialogHelp { color: #4c675c; margin: 8px 0 20px; }
-#bankDialog .bank-actions { justify-content: flex-end; margin-top: 18px; }
-#bankDialog select { min-width: 0; }
-#bankError { color: #973126; }
-#bankStatus { color: var(--green); }
-#bankError:empty, #bankStatus:empty { display: none; }
-@media(max-width:600px) {
-  .bank-rows li { flex-direction: column; align-items: flex-start; gap: 7px; }
-  .bank-selected { padding: 14px; }
-}
+#apiCriteria { padding-left: 20px; }
+#apiCriteria li { margin: 12px 0; }
+#apiCriteria p { margin: 4px 0; }
